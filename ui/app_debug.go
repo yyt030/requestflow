@@ -96,8 +96,9 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Fill().Children(func() {
 		// 响应概览行：分段标签 + 状态码/耗时/大小 + 过滤框 + 复制，全部同一行。
 		// 固定高度，避免切换子标签时内容区高度跳变。
-		ui.Row(c).Padding(6, 12).Gap(10).AlignItems(ui.Center).Height(40).Children(func() {
-			ui.Segmented(c, &a.debugView, "Body", "Headers", "Cookies", "Test", "代码", "耗时")
+		ui.Row(c).Padding(2, 12).Gap(10).AlignItems(ui.Center).Height(40).Children(func() {
+			// 标签页风格：选中项高亮文字 + 底部指示线，与 Postman 响应区一致。
+			ui.Tabs(c, &a.debugView, "Body", "Headers", "Cookies", "Test", "代码", "耗时")
 			ui.Box(c).Width(1).Height(18).Background(t.Border.Mix(t.Surface, 0.2))
 			if a.debugResult != nil && a.debugResult.OK {
 				statusColor := t.Success
@@ -127,10 +128,11 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 		ui.Divider(c)
 		// 工具行固定占位：所有子标签都渲染同一高度，避免 Body/Headers 切换时
 		// 内容区高度跳变。Body 时放原始/格式化/Hex + JSONPath，其它标签放提示。
-		ui.Row(c).Padding(6, 12).Height(34).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Padding(2, 12).Height(34).Gap(8).AlignItems(ui.Center).Children(func() {
 			if a.debugView == 0 {
-				ui.Segmented(c, &a.respBodyMode, "原始", "格式化", "Hex")
+				ui.Tabs(c, &a.respBodyMode, "原始", "格式化", "Hex")
 				if a.respBodyMode != 2 {
+					ui.Box(c).Width(1).Height(14).Background(t.Border.Mix(t.Surface, 0.2)).Margin(0, 0, 0, 4)
 					ui.Text(c, "JSONPath").FontSize(10).TextColor(t.TextMuted)
 					ui.TextInput(c, &a.respJSONPath).Placeholder("输入路径，右侧实时展示结果，原文本不变").Width(240)
 				} else {
