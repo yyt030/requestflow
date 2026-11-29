@@ -94,6 +94,8 @@ type App struct {
 	debugHeaders      string // 每行 key: value
 	debugQuery        string // 每行 key: value
 	debugBody         string
+	debugBodyFrom     string            // 空/text=内联；file=从文件读取请求体
+	debugBodyFile     string            // 请求体文件路径（BodyFrom=file 时生效）
 	debugBodyType     string            // raw | form-data | urlencoded | binary | graphql | none
 	debugFormData     []model.FormField // 表单字段（key/type/value）
 	debugGQLQuery     string

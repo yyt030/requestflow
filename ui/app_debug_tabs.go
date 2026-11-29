@@ -20,7 +20,7 @@ func debugTabFingerprint(a *App, tab int) string {
 	case 1: // Headers
 		v = []any{a.debugHeaders}
 	case 2: // Body
-		v = []any{a.debugBody, a.debugBodyType, a.debugFormData, a.debugGQLQuery, a.debugGQLVars}
+		v = []any{a.debugBody, a.debugBodyFrom, a.debugBodyFile, a.debugBodyType, a.debugFormData, a.debugGQLQuery, a.debugGQLVars}
 	case 3: // Authorization
 		v = []any{a.debugAuthType, a.debugAuthToken, a.debugUser, a.debugPass,
 			a.debugKeyName, a.debugKeyValue, a.debugKeyIn,

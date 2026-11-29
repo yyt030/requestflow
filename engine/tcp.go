@@ -171,7 +171,10 @@ func (e *Engine) runTCPStep(step model.Step) error {
 	}
 
 	// 构造并发送数据：frame 模式自动加长度头（按帧头类型 ascii/bin2）
-	payload, err := buildTCPPayload(e.ctx.Render(step.TCPSend), sendMode, fs)
+	// 文件来源：路径支持 {{变量}}，读取文件原始字节发送；内联来源沿用原逻辑。
+	renderedStep := step
+	renderedStep.TCPSendFile = e.ctx.Render(step.TCPSendFile)
+	payload, err := buildTCPPayloadFromStep(&renderedStep, e.ctx.Render(step.TCPSend), sendMode, fs)
 	if err != nil {
 		return err
 	}

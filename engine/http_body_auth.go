@@ -17,9 +17,32 @@ import (
 )
 
 // buildBody 根据 step.BodyType 生成请求体 reader 与默认 Content-Type。
+// BodyFrom=file 时优先从 BodyFile 读取文件原始字节作为请求体（文件内容不做变量替换）。
 func buildBody(step *model.Step) (io.Reader, string, error) {
 	if step == nil {
 		return nil, "", nil
+	}
+	if strings.EqualFold(strings.TrimSpace(step.BodyFrom), "file") {
+		path := strings.TrimSpace(step.BodyFile)
+		if path == "" {
+			return nil, "", fmt.Errorf("请求体来源为文件，但未指定文件路径")
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, "", fmt.Errorf("读取请求体文件 %q: %w", path, err)
+		}
+		// binary 固定 octet-stream；其余按内容探测 JSON，与 raw 行为一致。
+		ct := ""
+		if !strings.EqualFold(strings.TrimSpace(step.BodyType), "binary") {
+			trimmed := strings.TrimSpace(string(data))
+			if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
+				ct = "application/json"
+			}
+		}
+		if ct == "" && strings.EqualFold(strings.TrimSpace(step.BodyType), "binary") {
+			ct = "application/octet-stream"
+		}
+		return bytes.NewReader(data), ct, nil
 	}
 	switch strings.ToLower(strings.TrimSpace(step.BodyType)) {
 	case "none":

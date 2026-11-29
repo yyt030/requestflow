@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"strconv"
 	"strings"
+
+	"requestflow/model"
 )
 
 // buildTCPPayload 根据发送模式把文本转换为字节。
@@ -36,6 +39,44 @@ func buildTCPPayload(text, mode string, fs frameSpec) ([]byte, error) {
 		return append(head, body...), nil
 	default: // line
 		return append([]byte(unescapeTCP(text)), '\n'), nil
+	}
+}
+
+// buildTCPPayloadFromStep 根据步骤的发送来源构建 TCP 载荷：
+//   - BodyFrom=file（TCPSendFrom=file）：读取 TCPSendFile 指向的文件原始字节。
+//     文件内容原样发送，不做 {{变量}} 替换与 \n/\xNN 转义解析。
+//     mode 仍生效：line 追加换行、frame 加长度头；hex 则把文件内容按十六进制文本解码。
+//   - 其余（内联文本）：沿用 buildTCPPayload 的转义/变量渲染逻辑。
+func buildTCPPayloadFromStep(step *model.Step, renderedSend, mode string, fs frameSpec) ([]byte, error) {
+	if !strings.EqualFold(strings.TrimSpace(step.TCPSendFrom), "file") {
+		return buildTCPPayload(renderedSend, mode, fs)
+	}
+	path := strings.TrimSpace(step.TCPSendFile)
+	if path == "" {
+		return nil, fmt.Errorf("TCP 发送来源为文件，但未指定文件路径")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("读取 TCP 发送文件 %q: %w", path, err)
+	}
+	switch mode {
+	case "hex":
+		clean := strings.NewReplacer(" ", "", "\n", "", "\r", "", "\t", "").Replace(string(data))
+		b, err := hex.DecodeString(clean)
+		if err != nil {
+			return nil, fmt.Errorf("TCP 文件十六进制数据无效: %w", err)
+		}
+		return b, nil
+	case "frame":
+		head, err := encodeFrameHeader(len(data), fs)
+		if err != nil {
+			return nil, err
+		}
+		return append(head, data...), nil
+	case "line":
+		return append(data, '\n'), nil
+	default: // raw
+		return data, nil
 	}
 }
 

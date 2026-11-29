@@ -51,6 +51,9 @@ func (a *App) tcpDebugResultView(c *ui.Context, t *ui.Theme, step *model.Step) {
 		if iconTextButton(c, t, "copytcp", iconCopy, "复制响应", "复制 TCP 响应内容", false, false).Clicked() {
 			a.copyTCPDebugResult()
 		}
+		if iconTextButton(c, t, "savetcp", iconSave, "保存响应", "把 TCP 响应内容保存到选择的文件", false, false).Clicked() {
+			a.saveTCPDebugResult()
+		}
 	})
 	if a.tcpDebug.sending {
 		ui.Text(c, "连接发送中…").FontSize(11).TextColor(t.Accent)
@@ -107,6 +110,28 @@ func (a *App) copyTCPDebugResult() {
 		transfer.Bytes(transfer.Text, []byte(text)),
 	)))
 	a.log("TCP 调试响应已复制到剪贴板（" + itoa(len([]rune(text))) + " 字）")
+}
+
+// saveTCPDebugResult 把 TCP 调试响应保存到用户选择的文件。
+func (a *App) saveTCPDebugResult() {
+	res := a.tcpDebug.result
+	if res == nil || !res.OK {
+		a.log("暂无可保存的 TCP 调试响应")
+		return
+	}
+	text := res.Formatted
+	if text == "" {
+		a.log("响应为空，无可保存内容")
+		return
+	}
+	snapText := text
+	a.pickResponseSaveFile(func(path string) {
+		if err := writeResponseFile(path, snapText); err != nil {
+			a.log("保存失败：" + err.Error())
+			return
+		}
+		a.log("TCP 调试响应已保存到 " + path + "（" + itoa(len([]rune(snapText))) + " 字）")
+	})
 }
 
 // hexPreview 把字节序列渲染为紧凑的十六进制预览，超出上限以省略号结尾。

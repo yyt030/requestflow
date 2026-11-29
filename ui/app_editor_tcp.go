@@ -129,7 +129,7 @@ func (a *App) tcpFrameView(c *ui.Context, t *ui.Theme, step *model.Step) {
 
 func (a *App) tcpSendView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Text(c, "发送数据").FontSize(12).Bold()
-	fieldHint(c, t, "支持 {{变量}} 与转义 \\n \\r\\n \\t \\xNN。line=末尾补换行；raw=原样；hex=十六进制；frame=按帧头类型自动加长度头。")
+	fieldHint(c, t, "内联文本支持 {{变量}} 与转义 \\n \\r\\n \\t \\xNN。line=末尾补换行；raw=原样；hex=十六进制；frame=按帧头类型自动加长度头。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		sendModes := []string{"line", "raw", "hex", "frame"}
 		mode := step.TCPSendMode
@@ -140,6 +140,24 @@ func (a *App) tcpSendView(c *ui.Context, t *ui.Theme, step *model.Step) {
 			step.TCPSendMode = mode
 		}
 	})
+	// 内容来源：内联文本 / 从文件读取。
+	src := bodySourceLabel(step.TCPSendFrom)
+	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "内容来源").FontSize(11).Bold()
+		if ui.Select(c, &src, bodySources).Width(120).Changed() {
+			step.TCPSendFrom = bodySourceValue(src)
+		}
+	})
+	if src == "从文件读取" {
+		fieldHint(c, t, "从本地文件读取原始字节发送；路径支持 {{变量}}，文件内容不做变量替换与转义解析。hex 模式会把文件内容按十六进制文本解码。")
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.TextInput(c, &step.TCPSendFile).Placeholder("选择要发送的文件，如 /path/to/frame.bin").Grow(1)
+			if iconTextButton(c, t, "pick-tcp-file", iconOpen, "浏览", "选择发送数据文件", false, false).Clicked() {
+				a.pickSendFile(func(p string) { step.TCPSendFile = p })
+			}
+		})
+		return
+	}
 	resizableTextArea(c, t, &step.TCPSend, &a.tcpSendHeight,
 		"例如：{\"cmd\":\"ping\"} 或 HELLO", 56, 400)
 }

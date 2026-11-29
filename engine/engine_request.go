@@ -45,6 +45,8 @@ func (e *Engine) runRequest(step model.Step) error {
 	body := e.ctx.Render(step.Body)
 	// 构造渲染后的完整请求 step：携带 Body 类型 / 表单 / GraphQL / 认证全部字段。
 	reqStep := model.Step{
+		BodyFrom:         e.ctx.Render(step.BodyFrom),
+		BodyFile:         e.ctx.Render(step.BodyFile),
 		BodyType:         e.ctx.Render(step.BodyType),
 		Body:             body,
 		GraphQLQuery:     e.ctx.Render(step.GraphQLQuery),

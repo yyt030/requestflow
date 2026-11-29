@@ -78,7 +78,8 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				resizableTextArea(c, t, &a.debugHeaders, &a.headersHeight, "Authorization: Bearer {{token}}", 40, 600)
 			case 2: // Body
 				bodyEditor(c, t, &a.debugBodyType, &a.debugBody, &a.debugFormData,
-					&a.debugGQLQuery, &a.debugGQLVars, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.debugBodyFmtMsg)
+					&a.debugGQLQuery, &a.debugGQLVars, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.debugBodyFmtMsg,
+					&a.debugBodyFrom, &a.debugBodyFile, a.pickSendFile)
 			case 3: // Authorization
 				authEditor(c, t, &a.debugAuthType, &a.debugAuthToken, &a.debugUser, &a.debugPass,
 					&a.debugKeyName, &a.debugKeyValue, &a.debugKeyIn,
@@ -114,6 +115,9 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 			if a.debugResult != nil && a.debugResult.OK && a.debugView <= 2 {
 				if iconTextButton(c, t, "copyresp", iconCopy, "复制", "复制当前标签内容", false, false).Clicked() {
 					a.copyDebugResponse()
+				}
+				if iconTextButton(c, t, "saveresp", iconSave, "保存", "把当前响应内容保存到选择的文件", false, false).Clicked() {
+					a.saveDebugResponse()
 				}
 			}
 			if a.debugSending {

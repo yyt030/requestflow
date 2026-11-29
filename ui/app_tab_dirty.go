@@ -103,7 +103,7 @@ func requestFields(step *model.Step, tab string) []any {
 	case "Headers":
 		return []any{step.Headers}
 	case "Body":
-		return []any{step.BodyType, step.Body, step.FormData, step.GraphQLQuery, step.GraphQLVariables}
+		return []any{step.BodyType, step.Body, step.BodyFrom, step.BodyFile, step.FormData, step.GraphQLQuery, step.GraphQLVariables}
 	case "Auth":
 		return []any{step.AuthType, step.AuthToken, step.AuthUser, step.AuthPass,
 			step.AuthKeyName, step.AuthKeyValue, step.AuthKeyIn,

@@ -57,7 +57,10 @@ func DebugTCPStep(step *model.Step, vars map[string]string) *DebugResult {
 		return res
 	}
 
-	payload, err := buildTCPPayload(ctx.Render(step.TCPSend), sendMode, fs)
+	// 文件来源：路径支持 {{变量}}，读取文件原始字节发送；内联来源沿用原逻辑。
+	renderedStep := *step
+	renderedStep.TCPSendFile = ctx.Render(step.TCPSendFile)
+	payload, err := buildTCPPayloadFromStep(&renderedStep, ctx.Render(step.TCPSend), sendMode, fs)
 	if err != nil {
 		res.Err = err.Error()
 		return res

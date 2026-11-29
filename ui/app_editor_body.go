@@ -9,6 +9,25 @@ import (
 	"requestflow/model"
 )
 
+// bodySources 请求体内容来源选项：内联文本 / 从文件读取。
+var bodySources = []string{"内联文本", "从文件读取"}
+
+// bodySourceLabel 把存盘值映射为界面文案。
+func bodySourceLabel(from string) string {
+	if strings.EqualFold(strings.TrimSpace(from), "file") {
+		return "从文件读取"
+	}
+	return "内联文本"
+}
+
+// bodySourceValue 把界面文案映射为存盘值。
+func bodySourceValue(label string) string {
+	if label == "从文件读取" {
+		return "file"
+	}
+	return "text"
+}
+
 // stringToMap 把多行文本解析为 key→value，兼容两种写法：
 //   - "key: value"（界面提示格式，也是 Chrome DevTools「Copy request headers」的格式）
 //   - "key = value"（mapToString 的输出格式）
@@ -28,7 +47,8 @@ var authTypes = []string{"none", "bearer", "basic", "apikey", "oauth2"}
 
 // bodyEditor 渲染请求体类型选择 + 对应编辑控件。 pointers 让步骤编辑器与调试面板复用。
 func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form *[]model.FormField,
-	gqlQuery *string, gqlVars *string, height *float32, gqlVarsHeight *float32, placeholder string, fmtMsg *string) {
+	gqlQuery *string, gqlVars *string, height *float32, gqlVarsHeight *float32, placeholder string, fmtMsg *string,
+	bodyFrom *string, bodyFile *string, pickFile func(func(string))) {
 	bt := *bodyType
 	if bt == "" {
 		bt = "raw"
@@ -41,9 +61,27 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 	})
 	switch strings.ToLower(bt) {
 	case "none", "raw", "binary":
+		// 内容来源：内联文本 / 从文件读取（form-data/urlencoded/graphql 是结构化字段，不参与）。
+		src := bodySourceLabel(*bodyFrom)
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "内容来源").FontSize(11).Bold()
+			if ui.Select(c, &src, bodySources).Width(120).Changed() {
+				*bodyFrom = bodySourceValue(src)
+			}
+		})
+		if src == "从文件读取" {
+			fieldHint(c, t, "从本地文件读取原始字节作为请求体发送；路径支持 {{变量}}，文件内容不做变量替换。raw 自动识别 JSON，binary 固定 octet-stream。")
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.TextInput(c, bodyFile).Placeholder("选择要发送的文件，如 /path/to/body.json").Grow(1)
+				if iconTextButton(c, t, "pick-body-file", iconOpen, "浏览", "选择请求体文件", false, false).Clicked() {
+					pickFile(func(p string) { *bodyFile = p })
+				}
+			})
+			break
+		}
 		hint := "支持 {{变量}}；JSON 会自动设 Content-Type。"
 		if bt == "binary" {
-			hint = "填写要上传的文件路径，以 application/octet-stream 发送。"
+			hint = "内联填写请求体文本；如需从文件读取请切换内容来源为「从文件读取」。"
 		}
 		fieldHint(c, t, hint)
 		if fmtMsg != nil {

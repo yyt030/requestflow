@@ -19,6 +19,8 @@ type DebugRequest struct {
 	Headers          map[string]string
 	Query            map[string]string
 	Body             string
+	BodyFrom         string // 空/text=内联 Body；file=从 BodyFile 读取
+	BodyFile         string // 文件路径，支持 {{变量}}
 	BodyType         string // raw | form-data | urlencoded | binary | graphql | none
 	FormData         []model.FormField
 	GraphQLQuery     string
@@ -90,6 +92,8 @@ func Debug(req DebugRequest, vars map[string]string) *DebugResult {
 	query := ctx.RenderMap(req.Query)
 	body := ctx.Render(req.Body)
 	step := &model.Step{
+		BodyFrom:         ctx.Render(req.BodyFrom),
+		BodyFile:         ctx.Render(req.BodyFile),
 		BodyType:         ctx.Render(req.BodyType),
 		Body:             body,
 		GraphQLQuery:     ctx.Render(req.GraphQLQuery),
@@ -180,6 +184,8 @@ func DebugStep(step *model.Step, vars map[string]string) *DebugResult {
 		Headers:          step.Headers,
 		Query:            step.Query,
 		Body:             step.Body,
+		BodyFrom:         step.BodyFrom,
+		BodyFile:         step.BodyFile,
 		BodyType:         step.BodyType,
 		FormData:         step.FormData,
 		GraphQLQuery:     step.GraphQLQuery,

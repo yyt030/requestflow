@@ -81,6 +81,12 @@ type Step struct {
 	Query   map[string]string `json:"query,omitempty"`
 	Body    string            `json:"body,omitempty"`
 
+	// Body 内容来源：空/text=内联 Body 文本；file=从 BodyFile 读取文件内容作为请求体。
+	// BodyFile 路径支持 {{变量}}；文件内容按原始字节发送（不做变量替换），
+	// raw 类型自动按内容推断 Content-Type，binary 类型固定 application/octet-stream。
+	BodyFrom string `json:"bodyFrom,omitempty"`
+	BodyFile string `json:"bodyFile,omitempty"`
+
 	// Body 类型：raw（默认，兼容旧场景）| form-data | urlencoded | binary | graphql | none
 	BodyType         string      `json:"bodyType,omitempty"`
 	FormData         []FormField `json:"formData,omitempty"`
@@ -110,6 +116,8 @@ type Step struct {
 	TCPHost     string `json:"tcpHost,omitempty"`     // 目标主机，如 127.0.0.1 或 {{host}}
 	TCPPort     string `json:"tcpPort,omitempty"`     // 端口，如 8080 或 {{port}}
 	TCPSend     string `json:"tcpSend,omitempty"`     // 发送的数据（文本），支持 {{变量}}；可用 \n \r\n \xNN 转义
+	TCPSendFrom string `json:"tcpSendFrom,omitempty"` // 发送内容来源：空/text=内联 TCPSend 文本；file=从 TCPSendFile 读取文件原始字节发送
+	TCPSendFile string `json:"tcpSendFile,omitempty"` // 文件路径，支持 {{变量}}；文件来源时忽略 TCPSend 内联文本与转义解析
 	TCPSendMode string `json:"tcpSendMode,omitempty"` // line（追加换行，默认）| raw（原样发送）| hex（按十六进制解码）
 	TCPReadMode string `json:"tcpReadMode,omitempty"` // line（读一行）| all（读到关闭/超时）| fixed（固定字节）| until（读到标记）
 	TCPReadNum  string `json:"tcpReadNum,omitempty"`  // fixed 模式的字节数 / until 模式的最大字节数，支持 {{变量}}

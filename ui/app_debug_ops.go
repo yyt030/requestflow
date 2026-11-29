@@ -30,6 +30,8 @@ func (a *App) doDebugSend() {
 		Headers:          stringToMap(a.debugHeaders, ":"),
 		Query:            stringToMap(a.debugQuery, ":"),
 		Body:             a.debugBody,
+		BodyFrom:         a.debugBodyFrom,
+		BodyFile:         a.debugBodyFile,
 		BodyType:         a.debugBodyType,
 		FormData:         a.debugFormData,
 		GraphQLQuery:     a.debugGQLQuery,
@@ -90,6 +92,8 @@ func (a *App) syncStepToDebug(step *model.Step) {
 	a.debugHeaders = mapToColonString(step.Headers)
 	a.debugQuery = mapToColonString(step.Query)
 	a.debugBody = step.Body
+	a.debugBodyFrom = step.BodyFrom
+	a.debugBodyFile = step.BodyFile
 	a.debugBodyType = step.BodyType
 	if a.debugBodyType == "" {
 		a.debugBodyType = "raw"

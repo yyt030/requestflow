@@ -95,7 +95,8 @@ func (a *App) requestTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab s
 	case "Body":
 		ui.Text(c, "请求体 Body").FontSize(12).Bold()
 		bodyEditor(c, t, &step.BodyType, &step.Body, &step.FormData,
-			&step.GraphQLQuery, &step.GraphQLVariables, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.bodyFmtMsg)
+			&step.GraphQLQuery, &step.GraphQLVariables, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.bodyFmtMsg,
+			&step.BodyFrom, &step.BodyFile, a.pickSendFile)
 	case "Auth":
 		ui.Text(c, "认证").FontSize(12).Bold()
 		authEditor(c, t, &step.AuthType, &step.AuthToken, &step.AuthUser, &step.AuthPass,
