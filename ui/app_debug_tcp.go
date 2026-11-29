@@ -48,7 +48,7 @@ func (a *App) tcpDebugResultView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "调试结果").FontSize(12).Bold()
 		ui.Spacer(c)
-		if ui.Button(c, "⧉ 复制响应").Clicked() {
+		if iconTextButton(c, t, "copytcp", iconCopy, "复制响应", "复制 TCP 响应内容", false, false).Clicked() {
 			a.copyTCPDebugResult()
 		}
 	})

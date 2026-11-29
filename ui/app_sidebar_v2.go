@@ -71,7 +71,10 @@ func (a *App) scenesTreeFolder(c *ui.Context, t *ui.Theme) {
 			add.Background(t.SurfaceHover)
 		}
 		add.Children(func() {
-			ui.Text(c, "＋ 新建场景").FontSize(11).TextColor(t.TextMuted)
+			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
+				ui.Text(c, "新建场景").FontSize(11).TextColor(t.TextMuted)
+			})
 		})
 		if add.Clicked() {
 			a.openWorkspaceNew()
@@ -106,7 +109,7 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 		if btn.Hovered() {
 			btn.Background(t.SurfaceHover)
 		}
-		btn.Children(func() { ui.Text(c, "↗").FontSize(11).TextColor(t.TextMuted) })
+		btn.Children(func() { ui.Icon(c, iconExternal).Size(13, 13).TextColor(t.TextMuted) })
 		if btn.Clicked() {
 			if !isCurrent {
 				a.switchWorkspaceScene(path)
@@ -144,11 +147,14 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 			add.Background(t.SurfaceHover)
 		}
 		add.Children(func() {
-			label := "＋ 新建请求"
+			label := "新建请求"
 			if !isCurrent {
-				label = "＋ 新建请求（先切换到此场景）"
+				label = "新建请求（先切换到此场景）"
 			}
-			ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
+			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
+				ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
+			})
 		})
 		if add.Clicked() {
 			if !isCurrent {

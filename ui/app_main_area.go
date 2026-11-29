@@ -63,7 +63,7 @@ func (a *App) workTabBar(c *ui.Context, t *ui.Theme) {
 			}
 			chip.Children(func() {
 				// 拖拽手柄（点击左移/右移实现排序，视觉上等价拖动排序）。
-				if treeTextButton(c, t, tab.id+"-l", "‹", "左移标签", t.TextMuted, 14).Clicked() {
+				if treeIconButton(c, t, tab.id+"-l", iconChevronLeft, "左移标签", t.TextMuted, 14).Clicked() {
 					moveIdx, moveDir = i, -1
 				}
 				col := t.Text
@@ -71,10 +71,10 @@ func (a *App) workTabBar(c *ui.Context, t *ui.Theme) {
 					col = t.Accent
 				}
 				ui.Text(c, tab.label).FontSize(11).Bold().TextColor(col).SingleLine()
-				if treeTextButton(c, t, tab.id+"-r", "›", "右移标签", t.TextMuted, 14).Clicked() {
+				if treeIconButton(c, t, tab.id+"-r", iconChevronRight, "右移标签", t.TextMuted, 14).Clicked() {
 					moveIdx, moveDir = i, 1
 				}
-				if treeTextButton(c, t, tab.id+"-x", "✕", "关闭标签", t.TextMuted, 14).Clicked() {
+				if treeIconButton(c, t, tab.id+"-x", iconClose, "关闭标签", t.TextMuted, 14).Clicked() {
 					closeIdx = i
 				}
 			})
@@ -86,8 +86,8 @@ func (a *App) workTabBar(c *ui.Context, t *ui.Theme) {
 				a.mainTab = 0
 			}
 		}
-		// 新建标签页（复制当前视图）。与侧栏的「＋ 新建请求」区分：后者才是新建步骤。
-		if treeTextButton(c, t, "tab-add", "＋", "新建标签页（复制当前步骤视图）；若要新建请求步骤请用左侧栏的 + 新建请求", t.TextMuted, 22).Clicked() {
+		// 新建标签页（复制当前视图）。与侧栏的「新建请求」区分：后者才是新建步骤。
+		if treeIconButton(c, t, "tab-add", iconPlus, "新建标签页（复制当前步骤视图）；若要新建请求步骤请用左侧栏的 新建请求", t.TextMuted, 22).Clicked() {
 			a.newRequestTab()
 		}
 		ui.Spacer(c)

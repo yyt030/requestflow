@@ -22,7 +22,7 @@ func (a *App) importPanel(c *ui.Context, t *ui.Theme) {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "从 Chrome 导入 cURL").FontSize(15).Bold()
 				ui.Spacer(c)
-				if ui.Button(c, "✕ 关闭").Clicked() {
+				if iconTextButton(c, t, "importclose", iconClose, "关闭", "关闭导入面板", false, false).Clicked() {
 					a.showImport = false
 					a.importMsg = ""
 				}
@@ -47,7 +47,7 @@ func (a *App) importPanel(c *ui.Context, t *ui.Theme) {
 			}
 		})
 		ui.Row(c).Gap(8).Padding(16, 12).AlignItems(ui.Center).Children(func() {
-			if ui.PrimaryButton(c, "⇥ 解析并添加为步骤").Clicked() {
+			if iconTextButton(c, t, "curlparse", iconImport, "解析并添加为步骤", "解析 cURL 并添加为请求步骤", true, false).Clicked() {
 				a.doImportCurl()
 			}
 			if ui.Button(c, "清空").Clicked() {
@@ -94,7 +94,7 @@ func (a *App) historyPanel(c *ui.Context, t *ui.Theme) {
 					a.historyMsg = "已清空历史"
 				}
 			}
-			if ui.Button(c, "✕ 关闭").Clicked() {
+			if iconTextButton(c, t, "historyclose", iconClose, "关闭", "关闭历史面板", false, false).Clicked() {
 				a.showHistory = false
 				a.historyMsg = ""
 			}

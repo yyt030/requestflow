@@ -16,7 +16,7 @@ func (a *App) rightDrawer(c *ui.Context, t *ui.Theme) {
 			ui.Icon(c, iconFolder).Size(14, 14).TextColor(brandOrange)
 			ui.Text(c, "辅助面板").FontSize(12).Bold()
 			ui.Spacer(c)
-			if ui.Button(c, "›").Tooltip("收起面板（也可点击面板外部或按 Esc）").Width(24).Clicked() {
+			if treeIconButton(c, t, "drawerclose", iconChevronRight, "收起面板（也可点击面板外部或按 Esc）", t.TextMuted, 24).Clicked() {
 				a.drawerOpen = false
 			}
 		})
@@ -99,7 +99,7 @@ func (a *App) drawerFlowVars(c *ui.Context, t *ui.Theme) {
 	fieldHint(c, t, "最近一次运行的运行时变量快照（含提取变量与数据驱动列）。")
 	ui.Box(c).Height(6)
 	if a.lastResult == nil && len(a.dataResults) == 0 {
-		ui.Text(c, "尚未运行。点击顶栏【▶ 运行】后查看变量。").FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, "尚未运行。点击顶栏【运行】后查看变量。").FontSize(11).TextColor(t.TextMuted)
 		return
 	}
 	if a.lastResult != nil {

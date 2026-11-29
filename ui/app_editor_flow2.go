@@ -38,7 +38,7 @@ func (a *App) editorScript(c *ui.Context, t *ui.Theme, step *model.Step) {
 	}
 	// 内容格式化：脚本通常不是结构化数据，但常被用来粘贴 JSON 样例，提供一键美化。
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		if ui.Button(c, "✨ 格式化").Tooltip("若内容是 JSON/XML/键值对则一键美化").Clicked() {
+		if iconTextButton(c, t, "scriptfmt", iconSparkle, "格式化", "若内容是 JSON/XML/键值对则一键美化", false, false).Clicked() {
 			out, kind, changed := FormatContent(step.Code)
 			if changed {
 				step.Code = out

@@ -44,7 +44,7 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 	}
 	if a.workspace.dir == "" {
 		treeLine(c, "ws-empty", nil, nil, func() {
-			ui.Text(c, "未设置工作区，点 ⋯ 选择目录").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "未设置工作区，点顶栏「工作区」选择目录").FontSize(10).TextColor(t.TextMuted)
 		}, nil)
 		return
 	}
@@ -61,7 +61,10 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 			add.Background(t.SurfaceHover)
 		}
 		add.Children(func() {
-			ui.Text(c, "＋ 新建场景").FontSize(11).TextColor(t.TextMuted)
+			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
+				ui.Text(c, "新建场景").FontSize(11).TextColor(t.TextMuted)
+			})
 		})
 		if add.Clicked() {
 			a.openWorkspaceNew()

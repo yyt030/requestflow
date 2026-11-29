@@ -88,7 +88,15 @@ func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names 
 	if len(names) == 0 {
 		return
 	}
-	ui.PopoverMenuButton(c, "⊕变量", func(m *ui.Menu) {
+	varBtn := ui.ButtonBase(c.Key("varinsert")).Height(28).Padding(0, 9).Radius(6).
+		AlignItems(ui.Center).Cursor(ui.CursorPointer).Tooltip("插入一个已定义的变量名，避免手敲 {{}}")
+	if varBtn.Hovered() {
+		varBtn.Background(t.SurfaceHover)
+	} else {
+		varBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
+	}
+	varBtn.Children(func() { toolbarIconLabel(c, t, iconPlus, "变量", t.Text) })
+	varBtn.PopoverMenuButton(func(m *ui.Menu) {
 		m.MaxWidth(260)
 		for _, name := range names {
 			n := name
@@ -96,7 +104,7 @@ func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names 
 				insertVarRef(target, n)
 			}
 		}
-	}).MaxWidth(70).Tooltip("插入一个已定义的变量名，避免手敲 {{}}")
+	})
 	_ = t
 }
 

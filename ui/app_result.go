@@ -116,7 +116,7 @@ func (a *App) resultView(c *ui.Context, t *ui.Theme) {
 					idx := indexOfStr(colOpts, cs)
 					a.resultCopyCol = idx - 1
 				}
-				if ui.Button(c, "⧉ 复制").Tooltip("把选中列复制到剪贴板（全部列=TSV）").Clicked() {
+				if iconTextButton(c, t, "copycol", iconCopy, "复制", "把选中列复制到剪贴板（全部列=TSV）", false, false).Clicked() {
 					text := resultColumnText(rows, cols, a.resultCopyCol)
 					_ = mygo.Clipboard.Write(transfer.New(transfer.NewItem(transfer.Bytes(transfer.Text, []byte(text)))))
 					a.log("已复制结果列到剪贴板（" + fmt.Sprint(len(rows)) + " 行）")

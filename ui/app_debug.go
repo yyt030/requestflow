@@ -30,7 +30,7 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, "单独发送请求并查看响应").FontSize(10).TextColor(t.TextMuted)
 				ui.Spacer(c)
 				if a.debugResult != nil && a.debugResult.Curl != "" {
-					if ui.Button(c, "⇥ 导入此 cURL").Clicked() {
+					if iconTextButton(c, t, "importcurl", iconImport, "导入此 cURL", "把当前请求作为 cURL 导入", false, false).Clicked() {
 						a.importText = a.debugResult.Curl
 						a.showImport = true
 						a.mainTab = 0
@@ -46,7 +46,7 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				ui.Box(c).Width(6).Height(30).Radius(3).Background(methodColor(method))
 				ui.Select(c, &a.debugMethod, []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}).Width(96)
 				ui.TextInput(c, &a.debugURL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1).Height(30)
-				if ui.PrimaryButton(c, "▶ 发送").Disabled(a.debugSending).Clicked() {
+				if iconTextButton(c, t, "send", iconPlay, "发送", "发送当前请求", true, a.debugSending).Clicked() {
 					a.doDebugSend()
 				}
 			})
@@ -112,7 +112,7 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 			ui.SearchField(c, &a.respFilter).Placeholder("过滤响应…").Width(160).
 				Tooltip("按行过滤：保留含关键字的行。原始模式 JSON 常为单行，切到「格式化」可逐行筛选")
 			if a.debugResult != nil && a.debugResult.OK && a.debugView <= 2 {
-				if ui.Button(c, "⧉ 复制").Tooltip("复制当前标签内容").Clicked() {
+				if iconTextButton(c, t, "copyresp", iconCopy, "复制", "复制当前标签内容", false, false).Clicked() {
 					a.copyDebugResponse()
 				}
 			}
@@ -216,7 +216,7 @@ func (a *App) codeSnippetView(c *ui.Context, t *ui.Theme) {
 				a.snippetLang = lang
 			}
 			ui.Spacer(c)
-			if ui.Button(c, "⧉ 复制代码").Clicked() {
+			if iconTextButton(c, t, "copycode", iconCopy, "复制代码", "复制生成的代码片段", false, false).Clicked() {
 				if a.snippetText != "" {
 					_ = mygo.Clipboard.Write(transfer.New(transfer.NewItem(
 						transfer.Bytes(transfer.Text, []byte(a.snippetText)),

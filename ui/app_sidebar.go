@@ -13,7 +13,15 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 	// 折叠态：只留一条窄栏与展开按钮。
 	if a.sidebarCollapsed {
 		ui.Column(c).Fill().AlignItems(ui.Center).Padding(6, 4).Gap(10).Background(t.Surface).Children(func() {
-			if ui.Button(c, "›").Tooltip("展开左侧栏").Width(24).Clicked() {
+			collapseBtn := ui.ButtonBase(c.Key("expand")).Size(26, 26).Radius(5).
+				Tooltip("展开左侧栏").AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
+			if collapseBtn.Hovered() {
+				collapseBtn.Background(t.SurfaceHover)
+			}
+			collapseBtn.Children(func() {
+				ui.Icon(c, iconChevronRight).Size(15, 15).TextColor(t.TextMuted)
+			})
+			if collapseBtn.Clicked() {
 				a.sidebarCollapsed = false
 			}
 			ui.Text(c, "树").FontSize(10).TextColor(t.TextMuted)
@@ -26,7 +34,15 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 			ui.Icon(c, iconFolder).Size(16, 16).TextColor(brandOrange)
 			ui.Text(c, "资源管理器").FontSize(13).Bold()
 			ui.Spacer(c)
-			if ui.Button(c, "‹").Tooltip("折叠左侧栏").Width(22).Clicked() {
+			foldBtn := ui.ButtonBase(c.Key("collapse")).Size(26, 26).Radius(5).
+				Tooltip("折叠左侧栏").AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
+			if foldBtn.Hovered() {
+				foldBtn.Background(t.SurfaceHover)
+			}
+			foldBtn.Children(func() {
+				ui.Icon(c, iconChevronLeft).Size(15, 15).TextColor(t.TextMuted)
+			})
+			if foldBtn.Clicked() {
 				a.sidebarCollapsed = true
 			}
 		})
@@ -50,7 +66,7 @@ func (a *App) fileTree(c *ui.Context, t *ui.Theme) {
 	a.treeFolderRow(c, t, "folder-scene", &a.showSteps, iconFolder, brandOrange, func() {
 		a.sceneNameNode(c, t)
 	}, func() {
-		if treeTextButton(c, t, "rename", "✎", "重命名场景", t.TextMuted, 22).Clicked() {
+		if treeIconButton(c, t, "rename", iconEdit, "重命名场景", t.TextMuted, 22).Clicked() {
 			a.openNameEdit()
 		}
 	})
@@ -89,14 +105,17 @@ func treeLine(c *ui.Context, key string, arrow, icon, body, tail func()) {
 func (a *App) treeFolderRow(c *ui.Context, t *ui.Theme, key string, open *bool, icon *ui.SVG, iconColor ui.Color, label func(), tail func()) {
 	treeLine(c, key,
 		func() {
-			arrow := map[bool]string{true: "▾", false: "▸"}[*open]
+			arrow := iconChevronRight
+			if *open {
+				arrow = iconChevronDown
+			}
 			tog := ui.ButtonBase(c.Key("tog")).Width(16).Height(18).Radius(4).
 				Justify(ui.Center).AlignItems(ui.Center).Cursor(ui.CursorPointer).Tooltip("展开/折叠")
 			if tog.Hovered() {
 				tog.Background(t.SurfaceHover)
 			}
 			tog.Children(func() {
-				ui.Text(c, arrow).FontSize(10).TextColor(t.TextMuted)
+				ui.Icon(c, arrow).Size(11, 11).TextColor(t.TextMuted)
 			})
 			if tog.Clicked() {
 				*open = !*open
@@ -119,6 +138,23 @@ func treeTextButton(c *ui.Context, t *ui.Theme, key, label, tip string, col ui.C
 	}
 	b.Children(func() {
 		ui.Text(c, label).FontSize(11).TextColor(col)
+	})
+	return b
+}
+
+// treeIconButton 树节点内的轻量图标按钮：与 treeTextButton 同尺寸、同 hover 反馈，
+// 但用 SVG 图标替代 Unicode 符号，保证与树中其它图标基线一致。
+func treeIconButton(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, tip string, col ui.Color, width float32) ui.Element {
+	b := ui.ButtonBase(c.Key(key)).Radius(4).
+		Label(tip).Tooltip(tip).Cursor(ui.CursorPointer).Justify(ui.Center).AlignItems(ui.Center)
+	if width > 0 {
+		b.Width(width)
+	}
+	if b.Hovered() {
+		b.Background(t.SurfaceHover)
+	}
+	b.Children(func() {
+		ui.Icon(c, icon).Size(13, 13).TextColor(col)
 	})
 	return b
 }

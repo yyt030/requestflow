@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"path/filepath"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -24,32 +22,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			ui.Text(c, "request流程自动化").FontSize(9).TextColor(t.TextMuted)
 		})
 		toolbarDivider(c, t)
-		// ── 工作区切换：点击选择场景工作区目录 ──
-		wsName := "工作区"
-		if a.workspace.dir != "" {
-			wsName = filepath.Base(a.workspace.dir)
-		}
-		if ui.Button(c, "▦ "+truncateRunes(wsName, 12)).Tooltip("切换场景工作区目录").Clicked() {
-			a.openWorkspace()
-		}
-		// ── 环境选择：弹出菜单列出所有环境 + 无环境 ──
-		envName := a.scenario.ActiveEnv
-		if envName == "" {
-			envName = "无环境"
-		}
-		ui.PopoverMenuButton(c, "◈ "+truncateRunes(envName, 12), func(m *ui.Menu) {
-			if m.Item("无环境").Chosen() {
-				a.scenario.ActiveEnv = ""
-				a.log("已切换到环境：无环境")
-			}
-			for _, name := range a.scenario.EnvNames() {
-				env := name
-				if m.Item(env).Chosen() {
-					a.scenario.ActiveEnv = env
-					a.log("已切换到环境：" + env)
-				}
-			}
-		})
+		a.workspaceEnvControls(c, t)
 		toolbarDivider(c, t)
 		// 当前场景名。
 		ui.Text(c, a.scenario.Name).FontSize(12).Bold().SingleLine()
@@ -60,13 +33,13 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 
 		// ── 文件组：新建 / 打开 / 保存（统一图标按钮，等高对齐） ──
 		toolbarGroup(c, t, func() {
-			if iconButton(c, t, "new", iconNew, "新建场景", 28, t.Text).Clicked() {
+			if toolbarIconButton(c, t, "new", iconNew, "新建场景", t.Text).Clicked() {
 				a.newScenario()
 			}
-			if iconButton(c, t, "open", iconOpen, "打开场景", 28, t.Text).Clicked() {
+			if toolbarIconButton(c, t, "open", iconOpen, "打开场景", t.Text).Clicked() {
 				a.openScenario()
 			}
-			if iconButton(c, t, "save", iconSave, "保存场景", 28, t.Text).Clicked() {
+			if toolbarIconButton(c, t, "save", iconSave, "保存场景", t.Text).Clicked() {
 				a.saveScenario()
 			}
 		})
@@ -75,15 +48,37 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 		// ── 数据组：导入（统一入口）/ 数据驱动 ──
 		toolbarGroup(c, t, func() {
 			// 导入入口统一到一个菜单，避免 cURL 与 Postman/OpenAPI 分散两处让用户找错。
-			ui.PopoverMenuButton(c, "⇩ 导入", func(m *ui.Menu) {
-				if m.Item("⇥ 从 cURL 粘贴").Chosen() {
+			importBtn := ui.ButtonBase(c.Key("import")).Height(30).Padding(0, 10).Radius(6).
+				AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			if importBtn.Hovered() {
+				importBtn.Background(t.SurfaceHover)
+			} else {
+				importBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
+			}
+			importBtn.Children(func() {
+				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+					ui.Icon(c, iconImport).Size(15, 15).TextColor(t.Text)
+					ui.Text(c, "导入").FontSize(12).SingleLine()
+					ui.Icon(c, iconChevronDown).Size(11, 11).TextColor(t.TextMuted)
+				})
+			})
+			importBtn.PopoverMenuButton(func(m *ui.Menu) {
+				if m.Item("从 cURL 粘贴").Chosen() {
 					a.openImport("curl")
 				}
-				if m.Item("⇩ 导入 Postman / OpenAPI 文件").Chosen() {
+				if m.Item("导入 Postman / OpenAPI 文件").Chosen() {
 					a.openImport("file")
 				}
 			})
-			if ui.Button(c, "⊞ 数据驱动").Tooltip("用 CSV/JSON 数据逐行运行场景").Clicked() {
+			dataBtn := ui.ButtonBase(c.Key("data")).Height(30).Padding(0, 10).Radius(6).
+				Tooltip("用 CSV/JSON 数据逐行运行场景").AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			if dataBtn.Hovered() {
+				dataBtn.Background(t.SurfaceHover)
+			} else {
+				dataBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
+			}
+			dataBtn.Children(func() { toolbarIconLabel(c, t, iconData, "数据驱动", t.Text) })
+			if dataBtn.Clicked() {
 				a.pickDataFile()
 			}
 		})
@@ -91,10 +86,43 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 
 		// ── 运行组：停止 / 运行 ──
 		toolbarGroup(c, t, func() {
-			if ui.Button(c, "■").Tooltip("停止运行").Disabled(!a.running).Clicked() {
+			stopBtn := ui.ButtonBase(c.Key("stop")).Size(30, 30).Radius(6).
+				Tooltip("停止运行").AlignItems(ui.Center).Justify(ui.Center).
+				Cursor(ui.CursorPointer).Disabled(!a.running)
+			if stopBtn.Hovered() && a.running {
+				stopBtn.Background(t.SurfaceHover)
+			}
+			if !a.running {
+				stopBtn.Border(1, t.Border.Mix(t.Surface, 0.55))
+			} else {
+				stopBtn.Border(1, t.Border)
+			}
+			stopBtn.Children(func() {
+				col := t.TextMuted
+				if a.running {
+					col = t.Danger
+				}
+				ui.Icon(c, iconStop).Size(15, 15).TextColor(col)
+			})
+			if stopBtn.Clicked() {
 				a.stop()
 			}
-			if ui.PrimaryButton(c, "▶ 运行").Disabled(a.running).Clicked() {
+			runBtn := ui.ButtonBase(c.Key("run")).Height(30).Padding(0, 12).Radius(6).
+				AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(a.running)
+			if a.running {
+				runBtn.Background(t.Accent.Mix(t.Surface, 0.6))
+			} else if runBtn.Hovered() {
+				runBtn.Background(t.AccentHover)
+			} else {
+				runBtn.Background(t.Accent)
+			}
+			runBtn.Children(func() {
+				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+					ui.Icon(c, iconPlay).Size(15, 15).TextColor(t.AccentText)
+					ui.Text(c, "运行").FontSize(12).Bold().TextColor(t.AccentText).SingleLine()
+				})
+			})
+			if runBtn.Clicked() {
 				a.run()
 			}
 		})
@@ -102,15 +130,23 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 
 		// ── 溢出菜单：次要功能（历史 / 报告 / 导入 API / 关于） ──
 		toolbarGroup(c, t, func() {
-			ui.PopoverMenuButton(c, "⋯ 更多", func(m *ui.Menu) {
-				if m.Item("🕘 请求历史").Chosen() {
+			moreBtn := ui.ButtonBase(c.Key("more")).Height(30).Padding(0, 10).Radius(6).
+				AlignItems(ui.Center).Cursor(ui.CursorPointer)
+			if moreBtn.Hovered() {
+				moreBtn.Background(t.SurfaceHover)
+			} else {
+				moreBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
+			}
+			moreBtn.Children(func() { toolbarIconLabel(c, t, iconMore, "更多", t.Text) })
+			moreBtn.PopoverMenuButton(func(m *ui.Menu) {
+				if m.Item("请求历史").Chosen() {
 					a.openHistory()
 				}
-				if m.Item("⤓ 导出测试报告").Disabled(a.lastResult == nil && len(a.dataResults) == 0).Chosen() {
+				if m.Item("导出测试报告").Disabled(a.lastResult == nil && len(a.dataResults) == 0).Chosen() {
 					a.exportReport()
 				}
 				m.Separator()
-				if m.Item("ⓘ 关于 RequestFlow " + version.Short()).Chosen() {
+				if m.Item("关于 RequestFlow " + version.Short()).Chosen() {
 					a.showAbout()
 				}
 			})
@@ -118,14 +154,23 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 		toolbarDivider(c, t)
 
 		// ── 辅助面板：顶栏按钮下拉气泡，点外部 / Esc 自动收起 ──
-		drawerLabel := "▤ 辅助面板"
+		drawerLabel := "辅助面板"
 		if a.drawerOpen {
-			drawerLabel = "▤ 收起面板"
+			drawerLabel = "收起面板"
 		}
-		drawerBtn := ui.Button(c, drawerLabel).Tooltip("变量 / 代码 / 历史 / 流程变量（点外部或 Esc 自动收起）")
+		drawerIconCol := t.Text
 		if a.drawerOpen {
-			drawerBtn.TextColor(brandOrange)
+			drawerIconCol = brandOrange
 		}
+		drawerBtn := ui.ButtonBase(c.Key("drawer")).Height(30).Padding(0, 10).Radius(6).
+			Tooltip("变量 / 代码 / 历史 / 流程变量（点外部或 Esc 自动收起）").
+			AlignItems(ui.Center).Cursor(ui.CursorPointer)
+		if drawerBtn.Hovered() {
+			drawerBtn.Background(t.SurfaceHover)
+		} else {
+			drawerBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
+		}
+		drawerBtn.Children(func() { toolbarIconLabel(c, t, iconPanel, drawerLabel, drawerIconCol) })
 		if drawerBtn.Clicked() {
 			a.drawerOpen = !a.drawerOpen
 		}
@@ -140,7 +185,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 
 // toolbarDivider 工具栏分组之间的细竖线，高度与按钮对齐。
 func toolbarDivider(c *ui.Context, t *ui.Theme) {
-	ui.Box(c).Width(1).Height(22).Background(t.Border.Mix(t.Surface, 0.15))
+	ui.Box(c).Width(1).Height(26).Background(t.Border.Mix(t.Surface, 0.15))
 }
 
 // toolbarGroup 用等高、垂直居中的容器包裹一组工具按钮，组间由调用方插入分隔线。

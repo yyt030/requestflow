@@ -30,7 +30,7 @@ func (a *App) environmentEditor(c *ui.Context, t *ui.Theme) {
 			varCount = len(env)
 		}
 		treeLine(c, "env-pick", nil,
-			func() { ui.Text(c, "◈").FontSize(11).TextColor(t.Accent) },
+			func() { ui.Icon(c, iconEnv).Size(13, 13).TextColor(t.Accent) },
 			func() {
 				envRow := ui.ButtonBase(c.Key("name")).Padding(2, 0).Radius(4).
 					Justify(ui.Start).AlignItems(ui.Center).
@@ -49,11 +49,11 @@ func (a *App) environmentEditor(c *ui.Context, t *ui.Theme) {
 			}, nil)
 
 		// 全局变量节点组。
-		a.varGroup(c, t, "全局变量", "global", a.scenario.Variables, "◇", t.TextMuted)
+		a.varGroup(c, t, "全局变量", "global", a.scenario.Variables, iconWorkspace, t.TextMuted)
 		// 当前环境变量节点组。
 		if a.scenario.ActiveEnv != "" {
 			a.varGroup(c, t, "环境 ["+a.scenario.ActiveEnv+"]", a.scenario.ActiveEnv,
-				a.scenario.EnvVars(a.scenario.ActiveEnv), "◆", t.Accent)
+				a.scenario.EnvVars(a.scenario.ActiveEnv), iconEnv, t.Accent)
 		}
 		// 可用变量速查：聚合全局 + 各步骤提取变量，提示可引用名。
 		ui.Row(c).Padding(4, 6, 0, 6).Children(func() {
@@ -64,10 +64,10 @@ func (a *App) environmentEditor(c *ui.Context, t *ui.Theme) {
 
 // varGroup 渲染一组变量：分组标题行 + 若干变量节点 + "新建变量"节点。
 // target 为 "global" 或环境名，标识该组变量归属（编辑时据此定位 map）。
-func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars map[string]string, icon string, iconColor ui.Color) {
+func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars map[string]string, icon *ui.SVG, iconColor ui.Color) {
 	// 分组标题：图标入图标槽，标题入文字区，与其他节点文字左对齐。
 	treeLine(c, "group-"+target, nil,
-		func() { ui.Text(c, icon).FontSize(11).TextColor(iconColor) },
+		func() { ui.Icon(c, icon).Size(13, 13).TextColor(iconColor) },
 		func() { ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted) }, nil)
 
 	keys := make([]string, 0, len(vars))
@@ -79,7 +79,7 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 		key := k
 		summary := truncateRunes(vars[k], 28)
 		treeLine(c, "var-"+target+"-"+key, nil,
-			func() { ui.Text(c, "▸").FontSize(10).TextColor(t.TextMuted) },
+			func() { ui.Icon(c, iconChevronRight).Size(11, 11).TextColor(t.TextMuted) },
 			func() {
 				nameRow := ui.ButtonBase(c.Key("name")).Width(120).Padding(2, 0).Radius(4).
 					Justify(ui.Start).AlignItems(ui.Center).
@@ -96,7 +96,7 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 				ui.Text(c, "= "+summary).FontSize(10).TextColor(t.TextMuted).SingleLine().Grow(1)
 			},
 			func() {
-				if treeTextButton(c, t, "del", "×", "删除变量", t.Danger, 20).Clicked() {
+				if treeIconButton(c, t, "del", iconClose, "删除变量", t.Danger, 20).Clicked() {
 					a.deleteVar(target, key)
 				}
 			})
@@ -109,7 +109,10 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 			add.Background(t.SurfaceHover)
 		}
 		add.Children(func() {
-			ui.Text(c, "＋ 新建变量").FontSize(11).TextColor(t.TextMuted)
+			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
+				ui.Text(c, "新建变量").FontSize(11).TextColor(t.TextMuted)
+			})
 		})
 		if add.Clicked() {
 			a.openVarEdit(target, "")

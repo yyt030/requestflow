@@ -61,7 +61,7 @@ func fieldHint(c *ui.Context, t *ui.Theme, text string) {
 	// 提示文字略提亮，避免 10px 灰字在浅色主题下对比度不足难以阅读。
 	// 用 Row + 固定宽图标槽，让说明文字从同一竖线起，与标题左对齐（不再用前导空格凑缩进）。
 	ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "ⓘ").FontSize(10).TextColor(t.TextMuted.Mix(t.Text, 0.3))
+		ui.Icon(c, iconInfo).Size(11, 11).TextColor(t.TextMuted.Mix(t.Text, 0.3))
 		ui.Text(c, text).FontSize(10).TextColor(t.TextMuted.Mix(t.Text, 0.3))
 	})
 }
@@ -103,7 +103,7 @@ func resizableTextArea(c *ui.Context, t *ui.Theme, value *string, height *float3
 func formattedTextArea(c *ui.Context, t *ui.Theme, value *string, height *float32,
 	placeholder string, min, max float32, status *string) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		if ui.Button(c, "✨ 格式化").Tooltip("自动美化内容：JSON / XML / HTML / 键值对").Clicked() {
+		if iconTextButton(c, t, "fmt", iconSparkle, "格式化", "自动美化内容：JSON / XML / HTML / 键值对", false, false).Clicked() {
 			out, kind, changed := FormatContent(*value)
 			if changed {
 				*value = out

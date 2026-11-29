@@ -192,10 +192,10 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					ui.Text(c, string(step.Type)).FontSize(9).Bold().TextColor(t.Accent).SingleLine()
 				})
 				if a.stepNameEditing {
-					if ui.Button(c, "✓").Tooltip("保存名称").Width(26).Clicked() {
+					if treeIconButton(c, t, "namecommit", iconCheck, "保存名称", t.Success, 26).Clicked() {
 						a.commitStepName(step)
 					}
-					if ui.Button(c, "✕").Tooltip("取消").Width(26).Clicked() {
+					if treeIconButton(c, t, "namecancel", iconClose, "取消", t.TextMuted, 26).Clicked() {
 						a.stepNameEditing = false
 					}
 				}
@@ -218,7 +218,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					}
 					ui.TextInput(c, &step.URL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1)
 					a.varInsertButton(c, t, &step.URL, collectVarNames(a.scenario))
-					if ui.PrimaryButton(c, "▶ 发送").Disabled(a.debugSending).Tooltip("用当前步骤配置发送请求，响应显示在下方").Clicked() {
+					if iconTextButton(c, t, "stepsend", iconPlay, "发送", "用当前步骤配置发送请求，响应显示在下方", true, a.debugSending).Clicked() {
 						a.debugStep(step)
 					}
 				})
