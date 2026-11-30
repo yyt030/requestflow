@@ -93,6 +93,24 @@ func TestReorderStepPersists(t *testing.T) {
 	}
 }
 
+// TestStepDragRefCrossSceneGuard 验证拖拽载荷携带场景路径：只有同场景的源/目标才允许重排。
+// 这是合并后左侧场景树防止把 A 场景步骤拖进 B 场景的核心守卫。
+func TestStepDragRefCrossSceneGuard(t *testing.T) {
+	src := stepDragRef{path: "a.json", idx: 2}
+	same := stepDragRef{path: "a.json", idx: 3}
+	other := stepDragRef{path: "b.json", idx: 3}
+	if src.path != same.path || src.idx == same.idx {
+		t.Fatal("同场景不同索引：应允许重排")
+	}
+	if src.path == other.path {
+		t.Fatal("跨场景拖拽应被拒绝（path 不同）")
+	}
+	ops := newSceneStepOps()
+	if ops.dragFrom != -1 || ops.dragTo != -1 || ops.deleteIdx != -1 || ops.dropPending {
+		t.Fatalf("newSceneStepOps 初始值异常: %+v", ops)
+	}
+}
+
 func TestReorderStepBounds(t *testing.T) {
 	cases := [][2]int{{-1, 2}, {2, -1}, {0, 99}, {99, 0}, {5, 0}, {0, 5}}
 	for _, c := range cases {

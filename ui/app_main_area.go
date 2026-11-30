@@ -24,9 +24,9 @@ func (a *App) mainArea(c *ui.Context, t *ui.Theme) {
 				switch tab.kind {
 				case "result":
 					a.consoleOnly(c, t)
-				case "flow":
-					a.flowEditor(c, t) // 流程视图：线性步骤编排（列表 + 步骤配置）
 				default:
+					// 流程编排已并入左侧资源管理器（步骤拖拽/删除/新建都在树里完成）；
+					// 主区只保留步骤编辑器。历史 flow 标签也按编辑器渲染，避免空白。
 					a.editor(c, t) // 步骤请求：配置 + 响应上下分屏
 				}
 			} else {
@@ -163,20 +163,6 @@ func (a *App) openStepTab(idx int) {
 		name = string(a.scenario.Steps[idx].Type)
 	}
 	a.workTabs = append(a.workTabs, a.newWorkTab(name, "step", idx))
-	a.activeWork = len(a.workTabs) - 1
-	a.mainTab = 0
-}
-
-// openFlowTab 打开流程视图标签（场景步骤编排）。
-func (a *App) openFlowTab() {
-	for i, tab := range a.workTabs {
-		if tab.kind == "flow" {
-			a.activeWork = i
-			a.mainTab = 0
-			return
-		}
-	}
-	a.workTabs = append(a.workTabs, a.newWorkTab("流程·"+a.scenario.Name, "flow", -1))
 	a.activeWork = len(a.workTabs) - 1
 	a.mainTab = 0
 }

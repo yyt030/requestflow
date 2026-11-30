@@ -14,6 +14,25 @@ import (
 // ── 统一侧栏树 ──
 // 树里只有场景（文件夹节点）与它们的步骤——请求字段内联在步骤中，步骤即请求。
 // 点步骤即在主区打开该步骤的完整编辑器（请求字段 + 提取/断言）。
+// 步骤的拖拽排序与删除也在本树完成，主区不再单独显示步骤列表。
+
+// stepDragRef 步骤拖拽载荷：带场景路径，避免把 A 场景的步骤拖进 B 场景时索引错位。
+type stepDragRef struct {
+	path string
+	idx  int
+}
+
+// sceneStepOps 单个场景内步骤节点的交互意图。immediate-mode 下遍历时不能改切片，
+// 先把拖拽/删除意图记录在这里，循环外统一执行。
+type sceneStepOps struct {
+	dragFrom, dragTo int
+	dropPending      bool
+	deleteIdx        int
+}
+
+func newSceneStepOps() sceneStepOps {
+	return sceneStepOps{dragFrom: -1, dragTo: -1, deleteIdx: -1}
+}
 
 // unifiedTree 从根开始渲染整棵侧栏树：场景 → 步骤，底部折叠 History。
 func (a *App) unifiedTree(c *ui.Context, t *ui.Theme) {
@@ -67,7 +86,8 @@ func (a *App) scenesTreeFolder(c *ui.Context, t *ui.Theme) {
 	// 不再夹在场景列表中间，避免与步骤/场景节点混在一起。
 }
 
-// sceneTreeFolder 单个场景文件夹节点：点箭头展开步骤，点名称切换并打开流程。
+// sceneTreeFolder 单个场景文件夹节点：点箭头展开步骤，点其中的步骤即切换场景并编辑。
+// 场景行右侧不再放「打开」按钮——展开后点步骤更直接，避免冗余入口。
 func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 	if a.sceneExpanded == nil {
 		a.sceneExpanded = map[string]bool{}
@@ -89,33 +109,44 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 			nb.Bold().TextColor(t.Accent)
 		}
 		ui.Text(c, fmt.Sprintf("(%d)", len(steps))).FontSize(10).TextColor(t.TextMuted)
-	}, func() {
-		btn := ui.ButtonBase(c.Key("open")).Padding(2, 4).Radius(4).Tooltip("打开流程视图")
-		if btn.Hovered() {
-			btn.Background(t.SurfaceHover)
-		}
-		btn.Children(func() { ui.Icon(c, iconExternal).Size(13, 13).TextColor(t.TextMuted) })
-		if btn.Clicked() {
-			if !isCurrent {
-				a.switchWorkspaceScene(path)
-			}
-			a.openFlowTab()
-		}
-	})
+	}, nil)
 	a.sceneExpanded[key] = open
 	if !open {
 		return
 	}
 	q := strings.ToLower(strings.TrimSpace(a.stepSearch))
 	shown := 0
+	// 拖拽/删除意图先记录，循环外统一执行，避免 immediate-mode 遍历中改切片。
+	ops := newSceneStepOps()
 	for i := range steps {
 		step := &steps[i]
 		if q != "" && !strings.Contains(strings.ToLower(step.Name), q) &&
 			!strings.Contains(strings.ToLower(string(step.Type)), q) {
 			continue
 		}
-		a.sceneStepRow(c, t, path, i, step, isCurrent)
+		row := a.sceneStepRow(c, t, path, i, step, isCurrent, &ops)
+		// 整行作为拖拽源（携带场景路径 + 索引）与放置目标。
+		row.Drag(stepDragRef{path: path, idx: i})
+		if src, ok := ui.Drop[stepDragRef](row); ok && src.path == path && src.idx != i {
+			ops.dragFrom, ops.dragTo, ops.dropPending = src.idx, i, true
+		}
 		shown++
+	}
+	// reorderStep/deleteStep 操作内存模型 a.scenario，故非当前场景要先切换过去再执行。
+	// 切换会重载 a.scenario（不影响上面已从缓存读出的 steps 切片），循环外执行是安全的。
+	if ops.dropPending || ops.deleteIdx >= 0 {
+		if !isCurrent {
+			a.switchWorkspaceScene(path)
+		}
+		if ops.dropPending {
+			a.reorderStep(ops.dragFrom, ops.dragTo)
+		}
+		if ops.deleteIdx >= 0 {
+			a.deleteStep(ops.deleteIdx)
+			if a.filePath != "" {
+				a.saveTo(a.filePath)
+			}
+		}
 	}
 	if shown == 0 {
 		text := "  （空场景，点下方 ＋ 新建步骤）"
@@ -150,9 +181,10 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 	}, nil)
 }
 
-// sceneStepRow 场景下的单个步骤节点：点击选中并打开配置，双击 HTTP 步骤进入调试。
+// sceneStepRow 场景下的单个步骤节点：点击选中并打开配置，双击 HTTP 步骤进入调试，
+// 行尾保留删除按钮，整行可拖拽排序（拖拽在外层 sceneTreeFolder 设置）。
 // 非当前场景的步骤在被操作前会先切换到该场景，保证后续编辑落在正确场景上。
-func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, step *model.Step, isCurrent bool) {
+func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, step *model.Step, isCurrent bool, ops *sceneStepOps) ui.Element {
 	selected := isCurrent && idx == a.selectedStep
 	sc := stepColors[step.Type]
 	iconColor := sc
@@ -171,7 +203,7 @@ func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, ste
 	} else if !step.Enabled {
 		nameColor = t.TextMuted
 	}
-	treeLine(c, fmt.Sprintf("tree-step-%s-%d", path, idx), nil,
+	return treeLine(c, fmt.Sprintf("tree-step-%s-%d", path, idx), nil,
 		func() {
 			fileIconBtn := ui.ButtonBase(c.Key("en")).Size(16, 16).Radius(4).
 				Tooltip(enableTip).Cursor(ui.CursorPointer)
@@ -220,5 +252,12 @@ func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, ste
 				a.openStepTab(idx)
 				a.openStepDebug(idx)
 			}
-		}, nil)
+		},
+		func() {
+			// 行尾删除按钮：删除意图交给外层循环外统一执行（immediate-mode 下
+			// 遍历时不改切片），非当前场景会先切换过去再删。
+			if stepToolButton(c, t, "del", iconDelete, "删除步骤", false, true).Clicked() {
+				ops.deleteIdx = idx
+			}
+		})
 }

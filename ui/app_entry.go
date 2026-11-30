@@ -17,7 +17,6 @@ func Run() {
 		treeTopExpanded:  map[string]bool{},
 		sceneExpanded:    map[string]bool{},
 		sceneStepCache:   map[string][]model.Step{},
-		splitFlowSteps:   300,
 		selectedStep:     -1,
 		splitSide:        280,
 		splitSidePrev:    280,

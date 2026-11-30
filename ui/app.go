@@ -26,9 +26,6 @@ type App struct {
 	sceneExpanded   map[string]bool
 	sceneStepCache  map[string][]model.Step
 
-	// 流程编排视图：左侧步骤列表 / 右侧步骤配置的宽度分割。
-	splitFlowSteps float32
-
 	selectedStep int
 	logs         []string
 	running      bool

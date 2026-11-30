@@ -72,21 +72,6 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-// fileTree 当前场景的步骤树：可折叠根节点（场景名 + 重命名入口）+ 步骤列表。
-// 变量区已迁到左侧「变量」标签，工作区标签只保留场景与步骤。
-func (a *App) fileTree(c *ui.Context, t *ui.Theme) {
-	a.treeFolderRow(c, t, "folder-scene", &a.showSteps, iconFolder, brandOrange, func() {
-		a.sceneNameNode(c, t)
-	}, func() {
-		if treeIconButton(c, t, "rename", iconEdit, "重命名场景", t.TextMuted, 22).Clicked() {
-			a.openNameEdit()
-		}
-	})
-	if a.showSteps {
-		a.stepList(c, t)
-	}
-}
-
 // treeLine 统一的树行布局：固定「箭头槽16 + 图标槽16 + 文字区(Grow)」+ 可选尾部。
 // 所有层级（根节点/步骤/变量）都用它，文字起点恒为 4+16+4+16+4=44px，严格左对齐。
 // 子节点没有折叠箭头时传 nil，箭头槽留空但占位，保证文字不错位。
