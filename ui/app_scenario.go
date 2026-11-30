@@ -22,7 +22,6 @@ func (a *App) applyTemplate(tpl ScenarioTemplate) {
 	a.scenario = tpl.Build()
 	a.selectedStep = -1
 	a.mainTab = 0
-	a.adding = false
 	a.resetResult()
 	a.showTemplateWizard = false
 	path := a.persistNewScenario(a.scenario.Name)
@@ -80,7 +79,6 @@ func (a *App) applyLoadedScenario(sc *model.Scenario, path string) {
 	a.scenario = sc
 	a.filePath = path
 	a.selectedStep = -1
-	a.adding = false
 	a.showImport = false
 	// 请求字段内联在步骤中即真相源；打开场景不从集合覆盖，也不自动迁移。
 	a.resetResult()

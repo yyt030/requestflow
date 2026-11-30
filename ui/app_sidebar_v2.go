@@ -63,23 +63,8 @@ func (a *App) scenesTreeFolder(c *ui.Context, t *ui.Theme) {
 	for _, path := range paths {
 		a.sceneTreeFolder(c, t, path)
 	}
-	// 新建场景入口，紧跟在场景列表之后。
-	treeLine(c, "tree-new-scene", nil, nil, func() {
-		add := ui.ButtonBase(c.Key("btn")).Grow(1).Padding(2, 0).Radius(4).
-			Justify(ui.Start).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-		if add.Hovered() {
-			add.Background(t.SurfaceHover)
-		}
-		add.Children(func() {
-			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
-				ui.Text(c, "新建场景").FontSize(11).TextColor(t.TextMuted)
-			})
-		})
-		if add.Clicked() {
-			a.openWorkspaceNew()
-		}
-	}, nil)
+	// 「新建场景」入口已移到「资源管理器」标题栏右侧，与折叠按钮并排，
+	// 不再夹在场景列表中间，避免与步骤/场景节点混在一起。
 }
 
 // sceneTreeFolder 单个场景文件夹节点：点箭头展开步骤，点名称切换并打开流程。
@@ -133,56 +118,36 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 		shown++
 	}
 	if shown == 0 {
-		text := "  （空场景，点下方 ＋ 新建请求）"
+		text := "  （空场景，点下方 ＋ 新建步骤）"
 		if q != "" {
 			text = "  没有匹配的步骤"
 		}
 		ui.Text(c, text).FontSize(10).TextColor(t.TextMuted).Padding(4)
 	}
-	// 新建请求入口：在当前场景末尾追加一个内联请求步骤。
-	treeLine(c, "tree-new-req-"+key, nil, nil, func() {
+	// 新建步骤入口（统一）：弹出菜单列出全部 11 种类型，HTTP 请求置顶。
+	// 全应用只此一处新建入口；流程视图里的「新建步骤」已移除，标签栏「＋」是新建标签页。
+	treeLine(c, "tree-new-step-"+key, nil, nil, func() {
 		add := ui.ButtonBase(c.Key("btn")).Grow(1).Padding(2, 0).Radius(4).
 			Justify(ui.Start).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 		if add.Hovered() {
 			add.Background(t.SurfaceHover)
 		}
 		add.Children(func() {
-			label := "新建请求"
+			label := "新建步骤"
 			if !isCurrent {
-				label = "新建请求（先切换到此场景）"
+				label = "新建步骤（先切换到此场景）"
 			}
 			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
 				ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
 			})
 		})
-		if add.Clicked() {
-			if !isCurrent {
-				a.switchWorkspaceScene(path)
-			}
-			a.addRequestStepToCurrentScene()
-		}
+		add.PopoverMenuButton(func(m *ui.Menu) {
+			buildNewStepMenu(m, func(typ model.StepType) {
+				a.addStepToScene(path, typ)
+			})
+		})
 	}, nil)
-}
-
-// addRequestStepToCurrentScene 在当前场景末尾新建一个纯内联的 HTTP 步骤并打开编辑。
-// 步骤自带全部请求字段，是唯一真相源；直接编辑、直接发送。
-func (a *App) addRequestStepToCurrentScene() {
-	step := model.Step{
-		ID:      newID(),
-		Name:    "新建请求",
-		Type:    model.StepRequest,
-		Enabled: true,
-		Method:  "GET",
-		Extract: []model.Extract{},
-		Assert:  []model.Assert{},
-	}
-	a.scenario.Steps = append(a.scenario.Steps, step)
-	a.selectedStep = len(a.scenario.Steps) - 1
-	if a.filePath != "" {
-		a.saveTo(a.filePath)
-	}
-	a.openStepTab(a.selectedStep)
 }
 
 // sceneStepRow 场景下的单个步骤节点：点击选中并打开配置，双击 HTTP 步骤进入调试。

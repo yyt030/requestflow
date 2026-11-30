@@ -27,7 +27,11 @@ func (a *App) stepList(c *ui.Context, t *ui.Theme) {
 			ui.Text(c, "暂无步骤，点击下方 + 新建。").FontSize(11).TextColor(t.TextMuted).Padding(8)
 		}
 	} else {
+		// 拖拽排序：行既是拖拽源（携带原始索引）也是放置目标。
+		// immediate-mode 下遍历时不能当场改切片，先记录 from/to，循环外统一重排。
+		dragFrom, dragTo, dropPending := -1, -1, false
 		for _, idx := range visible {
+			idx := idx
 			step := &steps[idx]
 			selected := idx == a.selectedStep
 			sc := stepColors[step.Type]
@@ -48,7 +52,7 @@ func (a *App) stepList(c *ui.Context, t *ui.Theme) {
 			} else if !step.Enabled {
 				nameColor = t.TextMuted
 			}
-			treeLine(c, fmt.Sprintf("step-%d", idx), nil,
+			line := treeLine(c, fmt.Sprintf("step-%d", idx), nil,
 				func() {
 					fileIconBtn := ui.ButtonBase(c.Key("en")).Size(16, 16).Radius(4).
 						Tooltip(enableTip).Cursor(ui.CursorPointer)
@@ -63,10 +67,10 @@ func (a *App) stepList(c *ui.Context, t *ui.Theme) {
 					}
 				},
 				func() {
-					// 步骤名：透明底，hover 浅底，选中高亮。
+					// 步骤名：透明底，hover 浅底，选中高亮。拖动整行可调整前后顺序。
 					row := ui.ButtonBase(c.Key("name")).Grow(1).Padding(3, 0).Radius(4).
 						Justify(ui.Start).AlignItems(ui.Center).
-						Tooltip("点击选中并配置；双击 HTTP 请求进入调试").Cursor(ui.CursorPointer)
+						Tooltip("点击配置 · 拖动排序").Cursor(ui.CursorPointer)
 					if selected {
 						row.Background(t.Accent.Mix(t.Surface, 0.86))
 					} else if row.Hovered() {
@@ -88,39 +92,33 @@ func (a *App) stepList(c *ui.Context, t *ui.Theme) {
 					}
 				},
 				func() {
-					if stepToolButton(c, t, "up", iconMoveUp, "上移步骤", idx == 0, false).Clicked() {
-						a.moveStep(idx, -1)
-					}
-					if stepToolButton(c, t, "dn", iconMoveDown, "下移步骤", idx == len(steps)-1, false).Clicked() {
-						a.moveStep(idx, 1)
-					}
-					if stepToolButton(c, t, "del", iconDelete, "删除步骤", false, true).Clicked() {
-						a.deleteStep(idx)
-					}
+					// 步骤操作收进一个「更多」菜单：上移 / 下移 / 删除。
+					stepToolButton(c, t, "more", iconMore, "步骤操作（上移/下移/删除）", false, false).
+						PopoverMenuButton(func(m *ui.Menu) {
+							if m.Item("↑ 上移").Disabled(idx == 0).Chosen() {
+								a.moveStep(idx, -1)
+							}
+							if m.Item("↓ 下移").Disabled(idx == len(steps)-1).Chosen() {
+								a.moveStep(idx, 1)
+							}
+							m.Separator()
+							if m.Item("删除步骤").Danger().Chosen() {
+								a.deleteStep(idx)
+							}
+						})
 				})
+			// 拖拽：整行作为源携带索引；作为目标接收同类型索引。
+			line.Drag(idx)
+			if src, ok := ui.Drop[int](line); ok && src != idx {
+				dragFrom, dragTo, dropPending = src, idx, true
+			}
+		}
+		if dropPending {
+			a.reorderStep(dragFrom, dragTo)
 		}
 	}
-	// 文件树底部：新建步骤入口（展开类型菜单）。
-	label := "＋ 新建步骤"
-	if a.adding {
-		label = "− 收起"
-	}
-	treeLine(c, "add-step", nil, nil, func() {
-		addRow := ui.ButtonBase(c.Key("btn")).Grow(1).Padding(3, 0).Radius(4).
-			Justify(ui.Start).AlignItems(ui.Center).TextColor(t.TextMuted).Cursor(ui.CursorPointer)
-		if addRow.Hovered() {
-			addRow.Background(t.SurfaceHover)
-		}
-		addRow.Children(func() {
-			ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
-		})
-		if addRow.Clicked() {
-			a.adding = !a.adding
-		}
-	}, nil)
-	if a.adding {
-		a.addMenu(c, t)
-	}
+	// 新建步骤入口已统一到左侧场景树（＋ 新建步骤，弹出全类型菜单）。
+	// 此处不再重复放置入口；流程视图仍可通过左侧树新建步骤后编排。
 }
 
 func (a *App) stepLabel(s model.Step) string {

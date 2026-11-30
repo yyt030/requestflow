@@ -158,6 +158,37 @@ func (a *App) moveStep(i, dir int) {
 	}
 }
 
+// reorderStep 把 from 位置的步骤整体搬到 to 位置（拖拽排序用，支持跨越多行）。
+// 与 moveStep 的相邻交换不同：这里先把源元素摘出，再插入到目标位置，
+// 因此 from/to 都能是任意合法索引。selectedStep 随之定位到被搬动的步骤。
+func (a *App) reorderStep(from, to int) {
+	steps := a.scenario.Steps
+	if from < 0 || from >= len(steps) || to < 0 || to >= len(steps) || from == to {
+		return
+	}
+	moved := steps[from]
+	// 先摘出源元素。
+	rest := make([]model.Step, 0, len(steps)-1)
+	rest = append(rest, steps[:from]...)
+	rest = append(rest, steps[from+1:]...)
+	// 插到 rest[to]：源在目标前时，摘出后目标左移一位，插到 to 正好落在目标之后；
+	// 源在目标后时，目标位置不变，插到 to 落在目标之前。两种情况都让源占据 to 位。
+	if to < 0 || to > len(rest) {
+		return
+	}
+	// 插入到目标位置。
+	final := make([]model.Step, 0, len(steps))
+	final = append(final, rest[:to]...)
+	final = append(final, moved)
+	final = append(final, rest[to:]...)
+	a.scenario.Steps = final
+	// 被搬动的步骤始终跟随选中；其它步骤若 selectedStep 指向被搬动者，也定位到新位置。
+	a.selectedStep = to
+	if a.filePath != "" {
+		a.saveTo(a.filePath)
+	}
+}
+
 func (a *App) deleteStep(i int) {
 	// 边界防御：无效索引直接忽略，避免切片越界 panic。
 	if i < 0 || i >= len(a.scenario.Steps) {

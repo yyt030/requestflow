@@ -56,8 +56,6 @@ type App struct {
 	splitLog        float32
 	splitEditorResp float32 // 编排区「配置 / 响应」垂直分屏百分比（默认 50/50）
 
-	// "新建步骤"菜单
-	adding     bool
 	sidebarTab int    // 左侧栏标签：0=工作区 1=变量（Postman 风格）
 	stepSearch string // 左侧文件树步骤搜索过滤
 	showSteps  bool   // 文件树"步骤"文件夹节点是否展开

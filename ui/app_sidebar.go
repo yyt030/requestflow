@@ -34,6 +34,18 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 			ui.Icon(c, iconFolder).Size(16, 16).TextColor(brandOrange)
 			ui.Text(c, "资源管理器").FontSize(13).Bold()
 			ui.Spacer(c)
+			// 新建场景：放在标题栏右侧，与折叠按钮并排（标准 IDE 习惯）。
+			newSceneBtn := ui.ButtonBase(c.Key("new-scene")).Size(26, 26).Radius(5).
+				Tooltip("新建场景").AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
+			if newSceneBtn.Hovered() {
+				newSceneBtn.Background(t.SurfaceHover)
+			}
+			newSceneBtn.Children(func() {
+				ui.Icon(c, iconPlus).Size(15, 15).TextColor(t.TextMuted)
+			})
+			if newSceneBtn.Clicked() {
+				a.openWorkspaceNew()
+			}
 			foldBtn := ui.ButtonBase(c.Key("collapse")).Size(26, 26).Radius(5).
 				Tooltip("折叠左侧栏").AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer)
 			if foldBtn.Hovered() {
@@ -78,8 +90,9 @@ func (a *App) fileTree(c *ui.Context, t *ui.Theme) {
 // treeLine 统一的树行布局：固定「箭头槽16 + 图标槽16 + 文字区(Grow)」+ 可选尾部。
 // 所有层级（根节点/步骤/变量）都用它，文字起点恒为 4+16+4+16+4=44px，严格左对齐。
 // 子节点没有折叠箭头时传 nil，箭头槽留空但占位，保证文字不错位。
-func treeLine(c *ui.Context, key string, arrow, icon, body, tail func()) {
-	ui.Row(c.Key(key)).Gap(4).Padding(3, 4).AlignItems(ui.Center).Children(func() {
+func treeLine(c *ui.Context, key string, arrow, icon, body, tail func()) ui.Element {
+	row := ui.Row(c.Key(key)).Gap(4).Padding(3, 4).AlignItems(ui.Center)
+	row.Children(func() {
 		ui.Box(c).Width(16).Height(18).Center().Children(func() {
 			if arrow != nil {
 				arrow()
@@ -99,6 +112,7 @@ func treeLine(c *ui.Context, key string, arrow, icon, body, tail func()) {
 			tail()
 		}
 	})
+	return row
 }
 
 // treeFolderRow 文件夹根节点行：折叠箭头 + 文件夹图标 + 标题 + 尾部操作。
@@ -159,31 +173,44 @@ func treeIconButton(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, tip st
 	return b
 }
 
-func (a *App) addMenu(c *ui.Context, t *ui.Theme) {
-	ui.Column(c).Padding(8, 12).Gap(4).Background(t.Surface).Radius(8).Children(func() {
-		ui.Text(c, "选择步骤类型").FontSize(10).TextColor(t.TextMuted)
-		types := []struct {
-			label string
-			typ   model.StepType
-		}{
-			{"HTTP 请求", model.StepRequest},
-			{"TCP Socket", model.StepTCP},
-			{"条件分支", model.StepBranch},
-			{"多分支 switch", model.StepSwitch},
-			{"循环 / 翻页", model.StepLoop},
-			{"并行扇出", model.StepParallel},
-			{"扇入合并(门控)", model.StepMerge},
-			{"内置处理", model.StepProcess},
-			{"自定义脚本", model.StepScript},
-			{"独立断言", model.StepAssert},
-			{"导出结果", model.StepExport},
+// newStepMenuTypes 是「新建步骤」菜单的唯一类型定义：HTTP 请求置顶（最常用），其余按类别排列。
+// 左侧统一场景树是新建步骤的唯一入口，所有类型都从这里选，避免多处菜单漂移。
+var newStepMenuTypes = []struct {
+	label string
+	typ   model.StepType
+}{
+	{"HTTP 请求", model.StepRequest},
+	{"TCP Socket", model.StepTCP},
+	{"循环 / 翻页", model.StepLoop},
+	{"条件分支", model.StepBranch},
+	{"多分支 switch", model.StepSwitch},
+	{"并行扇出", model.StepParallel},
+	{"扇入合并(门控)", model.StepMerge},
+	{"内置处理", model.StepProcess},
+	{"自定义脚本", model.StepScript},
+	{"独立断言", model.StepAssert},
+	{"导出结果", model.StepExport},
+}
+
+// buildNewStepMenu 构建统一的新建步骤菜单，onPick 在选中某类型时回调。
+func buildNewStepMenu(m *ui.Menu, onPick func(model.StepType)) {
+	for _, item := range newStepMenuTypes {
+		it := item
+		if m.Item("+ " + it.label).Chosen() {
+			onPick(it.typ)
 		}
-		for _, item := range types {
-			it := item
-			if ui.Button(c, "+ "+it.label).Clicked() {
-				a.appendStep(it.typ)
-				a.adding = false
-			}
-		}
-	})
+	}
+}
+
+// addStepToScene 在指定场景末尾新建一个步骤：非当前场景先切过去，再追加、保存、打开编辑。
+// path 为空表示当前场景。供左侧统一树的「＋ 新建步骤」菜单调用。
+func (a *App) addStepToScene(path string, typ model.StepType) {
+	if path != "" && path != a.filePath {
+		a.switchWorkspaceScene(path)
+	}
+	a.appendStep(typ)
+	if a.filePath != "" {
+		a.saveTo(a.filePath)
+	}
+	a.openStepTab(a.selectedStep)
 }
