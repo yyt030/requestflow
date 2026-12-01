@@ -51,7 +51,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			importBtn := ui.ButtonBase(c.Key("import")).Height(30).Padding(0, 10).Radius(6).
 				AlignItems(ui.Center).Cursor(ui.CursorPointer)
 			if importBtn.Hovered() {
-				importBtn.Background(t.SurfaceHover)
+				importBtn.Background(t.SurfaceHover).Border(1, t.Border)
 			} else {
 				importBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 			}
@@ -73,7 +73,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			dataBtn := ui.ButtonBase(c.Key("data")).Height(30).Padding(0, 10).Radius(6).
 				Tooltip("用 CSV/JSON 数据逐行运行场景").AlignItems(ui.Center).Cursor(ui.CursorPointer)
 			if dataBtn.Hovered() {
-				dataBtn.Background(t.SurfaceHover)
+				dataBtn.Background(t.SurfaceHover).Border(1, t.Border)
 			} else {
 				dataBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 			}
@@ -133,7 +133,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			moreBtn := ui.ButtonBase(c.Key("more")).Height(30).Padding(0, 10).Radius(6).
 				AlignItems(ui.Center).Cursor(ui.CursorPointer)
 			if moreBtn.Hovered() {
-				moreBtn.Background(t.SurfaceHover)
+				moreBtn.Background(t.SurfaceHover).Border(1, t.Border)
 			} else {
 				moreBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 			}
@@ -166,7 +166,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			Tooltip("变量 / 代码 / 历史 / 流程变量（点外部或 Esc 自动收起）").
 			AlignItems(ui.Center).Cursor(ui.CursorPointer)
 		if drawerBtn.Hovered() {
-			drawerBtn.Background(t.SurfaceHover)
+			drawerBtn.Background(t.SurfaceHover).Border(1, t.Border)
 		} else {
 			drawerBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 		}

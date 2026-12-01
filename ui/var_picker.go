@@ -91,7 +91,7 @@ func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names 
 	varBtn := ui.ButtonBase(c.Key("varinsert")).Height(28).Padding(0, 9).Radius(6).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Tooltip("插入一个已定义的变量名，避免手敲 {{}}")
 	if varBtn.Hovered() {
-		varBtn.Background(t.SurfaceHover)
+		varBtn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {
 		varBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 	}

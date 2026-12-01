@@ -18,7 +18,7 @@ func (a *App) workspaceEnvControls(c *ui.Context, t *ui.Theme) {
 	wsBtn := ui.ButtonBase(c.Key("ws")).Height(30).Padding(0, 10).Radius(6).
 		Tooltip("切换场景工作区目录").AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	if wsBtn.Hovered() {
-		wsBtn.Background(t.SurfaceHover)
+		wsBtn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {
 		wsBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 	}
@@ -35,7 +35,7 @@ func (a *App) workspaceEnvControls(c *ui.Context, t *ui.Theme) {
 	envBtn := ui.ButtonBase(c.Key("env")).Height(30).Padding(0, 10).Radius(6).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	if envBtn.Hovered() {
-		envBtn.Background(t.SurfaceHover)
+		envBtn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {
 		envBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 	}
