@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 
 	"requestflow/model"
@@ -28,28 +30,40 @@ const sampleHTMLResponse = `<!doctype html><html><body>
   <div class="item"><h3>平凡的世界</h3><a class="link" href="/book/3">详情</a></div>
 </body></html>`
 
-// extractExamples 提供 3 个可一键填入的提取例子，覆盖最常用方式。
+// extractExamples 提供 3 个可一键填入的提取例子，覆盖最常用方式；
+// 与处理示例统一为「分类标题 + 等宽 chip」布局，说明文字统一置于底部。
 func (a *App) extractExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "默认例子").FontSize(10).TextColor(t.TextMuted)
-		if ui.Button(c, previewExampleLabel(previewExtract, "JSON Token")).Clicked() {
-			step.Extract = []model.Extract{{Name: "token", Source: "body", Kind: "jsonpath", Path: "data.token"}}
+	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
+		ui.Text(c, "一键套用提取示例").FontSize(12).Bold().TextColor(t.Accent)
+
+		labels := []string{"JSON Token", "JSON里的list", "CSS 标题+链接"}
+		tips := []string{
+			"用 jsonpath 提取 data.token 存入变量 token",
+			"用 jsonpath 提取 data.books 数组存入变量 books（下游数据处理常用）",
+			"用 cssRows 一次提取每项的标题与链接，配对零错位",
 		}
-		if ui.Button(c, previewExampleLabel(previewExtract, "JSON里的list")).Clicked() {
-			// 把响应 JSON 里的数组（list）提取成变量：jsonpath 填数组所在的路径即可。
-			step.Extract = []model.Extract{{Name: "books", Source: "body", Kind: "jsonpath", Path: "data.books"}}
+		apply := []func(){
+			func() {
+				step.Extract = []model.Extract{{Name: "token", Source: "body", Kind: "jsonpath", Path: "data.token"}}
+			},
+			func() {
+				step.Extract = []model.Extract{{Name: "books", Source: "body", Kind: "jsonpath", Path: "data.books"}}
+			},
+			func() {
+				step.Extract = []model.Extract{{
+					Name: "books", Source: "body", Kind: "cssRows", Path: "div.item",
+					CssFields: []model.CSSField{
+						{Name: "title", Path: "h3", CssField: "text"},
+						{Name: "link", Path: "a.link", CssField: "attr", CssAttr: "href", Resolve: true},
+					},
+				}}
+			},
 		}
-		if ui.Button(c, previewExampleLabel(previewExtract, "CSS 标题+链接")).Clicked() {
-			step.Extract = []model.Extract{{
-				Name: "books", Source: "body", Kind: "cssRows", Path: "div.item",
-				CssFields: []model.CSSField{
-					{Name: "title", Path: "h3", CssField: "text"},
-					{Name: "link", Path: "a.link", CssField: "attr", CssAttr: "href", Resolve: true},
-				},
-			}}
-		}
+		exampleGroup(c, t, "ex-base-", "基础提取", "点按钮即填入规则，预览实时刷新", 132,
+			labels, tips, func(i int) { apply[i]() })
+
+		fieldHint(c, t, "说明：想把 JSON 里的 list 取出来，方式选 jsonpath、路径填数组位置（如 data.books）、变量名任取（如 books），下游「数据处理」即可引用。JSON 例请先载入示例 JSON，CSS 例请先载入示例 HTML；点击例子会替换当前规则。")
 	})
-	fieldHint(c, t, "想把响应 JSON 里的 list 取出来：方式选 jsonpath，路径填数组所在位置（如 data.books），变量名任取（如 books），下游「数据处理」即可用该变量。复杂报文（header+body+20 条 list）用下方「复杂JSON例」一键套用。例子会替换当前规则、预览实时刷新；JSON 例请先载入示例 JSON，CSS 例请先载入示例 HTML。")
 	a.complexExtractExamples(c, t, step)
 }
 
@@ -92,27 +106,34 @@ func processExamplesData() []processExample {
 	}
 }
 
-// processExamples 渲染一键套用的处理例子。用 Wrap 自动换行，避免按钮过多挤在一行。
+// processExamples 渲染一键套用的处理例子，按「基础处理 / 复杂 JSON」分类，
+// 每类标题独立成行、按钮等宽对齐成网格；说明统一放在底部，不再夹在按钮之间。
 func (a *App) processExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "默认例子").FontSize(10).TextColor(t.TextMuted)
-		for _, ex := range processExamplesData() {
-			ex := ex
-			if ui.Button(c, previewExampleLabel(previewProcess, ex.name)).Tooltip(ex.desc).Clicked() {
-				step.Op = ex.op
-				step.Args = ex.args
-			}
+	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
+		ui.Text(c, "一键套用处理示例").FontSize(12).Bold().TextColor(t.Accent)
+
+		base := processExamplesData()
+		baseLabels, baseTips := make([]string, len(base)), make([]string, len(base))
+		for i, ex := range base {
+			baseLabels[i], baseTips[i] = ex.name, ex.desc
 		}
-	})
-	fieldHint(c, t, "数据处理只认变量、不直接读响应报文：想解析返回 JSON 里的 list，请先在 HTTP 步骤「提取」标签用 jsonpath（如 data.books）取出成变量 books；本页「解析JSON里的list」会把 books 转成表格。依赖 books 的例子载入示例响应后预览自动回填；join 不依赖响应。点击例子会替换当前 op 与参数。")
-	ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "复杂JSON例").FontSize(10).TextColor(t.TextMuted)
-		for _, ex := range complexProcessExamplesData() {
-			ex := ex
-			if ui.Button(c, previewExampleLabel(previewProcess, ex.name)).Tooltip(ex.desc).Clicked() {
-				step.Op = ex.op
-				step.Args = ex.args
-			}
+		exampleGroup(c, t, "pex-base-", "基础处理", "点按钮即填入参数，预览实时刷新", 148,
+			baseLabels, baseTips, func(i int) {
+				step.Op = base[i].op
+				step.Args = base[i].args
+			})
+
+		complex := complexProcessExamplesData()
+		cxLabels, cxTips := make([]string, len(complex)), make([]string, len(complex))
+		for i, ex := range complex {
+			cxLabels[i], cxTips[i] = strings.TrimPrefix(ex.name, "复杂JSON·"), ex.desc
 		}
+		exampleGroup(c, t, "pex-cx-", "复杂 JSON（20 条记录）", "先载入 20 条报文并提取 rows，再套用", 148,
+			cxLabels, cxTips, func(i int) {
+				step.Op = complex[i].op
+				step.Args = complex[i].args
+			})
+
+		fieldHint(c, t, "说明：数据处理只认变量、不直接读响应报文——先用 HTTP 步骤「提取」把 JSON 里的 list 取成变量（如 books / rows），再套用上方例子。示例响应可用上方「载入示例」按钮获得；点击例子会替换当前 op 与参数。")
 	})
 }

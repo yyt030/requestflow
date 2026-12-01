@@ -78,19 +78,27 @@ func complexProcessExamplesData() []processExample {
 	}
 }
 
-// complexExtractExamples 渲染复杂 JSON 的一键提取例子，按钮自动换行避免挤在一行。
+// complexExtractExamples 渲染复杂 JSON 的一键提取例子，与基础提取统一为分类 chip 布局。
 func (a *App) complexExtractExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Row(c).Gap(6).Wrap().AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "复杂JSON例").FontSize(10).TextColor(t.TextMuted)
-		if ui.Button(c, "载入20条报文").Tooltip("把 header+body+20 条 list 的示例响应放进调试结果，下方例子立即出结果").Clicked() {
-			a.loadComplexSampleDebugResponse()
-		}
-		for _, ex := range complexExtractExamplesData() {
-			ex := ex
-			if ui.Button(c, previewExampleLabel(previewExtract, ex.name)).Tooltip(ex.desc).Clicked() {
-				step.Extract = []model.Extract{{Name: ex.varName, Source: "body", Kind: "jsonpath", Path: ex.path}}
+	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "复杂 JSON（20 条记录）").FontSize(11).Bold().TextColor(t.Text)
+			ui.Text(c, "先载入报文，再套用提取例子").FontSize(10).TextColor(t.TextMuted)
+		})
+		ui.Row(c).Gap(6).Wrap().Children(func() {
+			if exampleChip(c, t, "ex-cx-load", "载入20条报文", "把 header+body+20 条 list 的示例响应放进调试结果，例子立即出结果", 132) {
+				a.loadComplexSampleDebugResponse()
 			}
+		})
+		exs := complexExtractExamplesData()
+		labels, tips := make([]string, len(exs)), make([]string, len(exs))
+		for i, ex := range exs {
+			labels[i], tips[i] = ex.name, ex.desc
 		}
+		exampleGroup(c, t, "ex-cx-", "提取规则", "变量名与路径已预设，点按钮即填入", 132,
+			labels, tips, func(i int) {
+				step.Extract = []model.Extract{{Name: exs[i].varName, Source: "body", Kind: "jsonpath", Path: exs[i].path}}
+			})
 	})
 }
 

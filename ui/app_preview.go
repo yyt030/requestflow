@@ -229,22 +229,5 @@ func truncatePreview(s string, n int) string {
 	return string(r[:n]) + "…"
 }
 
-// previewKind 区分提取/处理示例，避免文件名与函数名冲突。
-type previewKind int
-
-const (
-	previewExtract previewKind = iota
-	previewProcess
-)
-
-// previewExampleButton 统一的「套用默认例子」按钮样式前缀。
-func previewExampleLabel(kind previewKind, name string) string {
-	prefix := "提取例"
-	if kind == previewProcess {
-		prefix = "处理例"
-	}
-	if strings.TrimSpace(name) == "" {
-		return prefix
-	}
-	return prefix + " · " + name
-}
+// 示例按钮统一用 exampleChip 渲染（见 app_widgets.go），短名直接显示、
+// tooltip 给出完整说明，不再用「提取例 / 处理例 · 」前缀堆砌按钮文字。

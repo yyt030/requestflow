@@ -121,6 +121,45 @@ func formattedTextArea(c *ui.Context, t *ui.Theme, value *string, height *float3
 	resizableTextArea(c, t, value, height, placeholder, min, max)
 }
 
+// exampleChip 渲染一个尺寸统一的「一键套用例子」紧凑按钮：固定宽度、文字居中、
+// 鼠标悬停显示完整说明。例子按钮成组排列时用它能保证每个按钮等宽、对齐整齐，
+// 避免长短不一的文字把一行挤得参差。返回本帧是否被点击。
+func exampleChip(c *ui.Context, t *ui.Theme, key, label, tip string, width float32) bool {
+	b := ui.ButtonBase(c.Key(key)).Width(width).Height(26).Radius(5).
+		AlignItems(ui.Center).Justify(ui.Center).Cursor(ui.CursorPointer).Tooltip(tip)
+	if b.Hovered() {
+		b.Background(t.SurfaceHover).Border(1, t.Border)
+	} else {
+		b.Border(1, t.Border.Mix(t.Surface, 0.35))
+	}
+	b.Children(func() {
+		ui.Text(c, label).FontSize(11).TextColor(t.Text).SingleLine()
+	})
+	return b.Clicked()
+}
+
+// exampleGroup 渲染一组带小标题的例子按钮：标题行 + 整齐换行的 chip 网格。
+// tip 是该组的统一说明，放在标题旁；各按钮 tip 由调用方传入。
+func exampleGroup(c *ui.Context, t *ui.Theme, keyPrefix, title, tip string, width float32,
+	labels, tips []string, onClick func(i int)) {
+	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, title).FontSize(11).Bold().TextColor(t.Text)
+		ui.Text(c, tip).FontSize(10).TextColor(t.TextMuted)
+	})
+	ui.Row(c).Gap(6).Wrap().Children(func() {
+		for i, label := range labels {
+			i, label := i, label
+			itip := ""
+			if i < len(tips) {
+				itip = tips[i]
+			}
+			if exampleChip(c, t, keyPrefix+strconv.Itoa(i), label, itip, width) {
+				onClick(i)
+			}
+		}
+	})
+}
+
 // previewURL 截断 URL 用于日志显示。
 
 // previewURL 截断 URL 用于日志显示。
