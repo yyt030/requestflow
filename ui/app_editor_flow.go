@@ -25,7 +25,7 @@ func (a *App) editorBranchChildren(c *ui.Context, t *ui.Theme, step *model.Step,
 		}
 	})
 	if len(*children) == 0 {
-		ui.Text(c, "（无子步骤）").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "（无子步骤）").FontSize(fs(10)).TextColor(t.TextMuted)
 	}
 	removeIdx := -1 // 删除延后到循环结束，避免遍历中修改切片导致索引越界闪退
 	for i := range *children {

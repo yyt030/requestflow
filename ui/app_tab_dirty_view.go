@@ -53,7 +53,7 @@ func (a *App) refreshTabBaseline() {
 
 // dirtyDotView 在 dirty 标签名后画一个绿色圆点，标记该标签内容被改过。
 func dirtyDotView(c *ui.Context, t *ui.Theme) {
-	ui.Text(c, "•").FontSize(12).TextColor(t.Success).Tooltip("此标签内容已修改，未保存")
+	ui.Text(c, "•").FontSize(fs(12)).TextColor(t.Success).Tooltip("此标签内容已修改，未保存")
 }
 
 // tabBarWithDots 用 TabsBase 自定义渲染标签栏：选中态保留主题外观，
@@ -71,7 +71,7 @@ func (a *App) tabBarWithDots(c *ui.Context, t *ui.Theme, step *model.Step) int {
 			}
 			tab.Children(func() {
 				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					label := ui.Text(c, name).FontSize(12)
+					label := ui.Text(c, name).FontSize(fs(12))
 					if i == a.stepTab {
 						label.Bold().TextColor(t.Accent)
 					}
@@ -107,7 +107,7 @@ func (a *App) tabBarWithNames(c *ui.Context, t *ui.Theme, step *model.Step, tabs
 			}
 			tab.Children(func() {
 				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					label := ui.Text(c, name).FontSize(12)
+					label := ui.Text(c, name).FontSize(fs(12))
 					if i == a.stepTab {
 						label.Bold().TextColor(t.Accent)
 					}

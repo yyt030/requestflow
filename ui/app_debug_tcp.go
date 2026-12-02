@@ -46,7 +46,7 @@ func (a *App) debugTCPStep(step *model.Step) {
 func (a *App) tcpDebugResultView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Divider(c)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "调试结果").FontSize(12).Bold()
+		ui.Text(c, "调试结果").FontSize(fs(12)).Bold()
 		ui.Spacer(c)
 		if iconTextButton(c, t, "copytcp", iconCopy, "复制响应", "复制 TCP 响应内容", false, false).Clicked() {
 			a.copyTCPDebugResult()
@@ -56,30 +56,30 @@ func (a *App) tcpDebugResultView(c *ui.Context, t *ui.Theme, step *model.Step) {
 		}
 	})
 	if a.tcpDebug.sending {
-		ui.Text(c, "连接发送中…").FontSize(11).TextColor(t.Accent)
+		ui.Text(c, "连接发送中…").FontSize(fs(11)).TextColor(t.Accent)
 		return
 	}
 	res := a.tcpDebug.result
 	if res == nil || a.tcpDebug.stepRef != step {
-		ui.Text(c, "点击上方【⚡ 试发送此步骤】，收发结果将显示在这里。").FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, "点击上方【⚡ 试发送此步骤】，收发结果将显示在这里。").FontSize(fs(11)).TextColor(t.TextMuted)
 		return
 	}
 	if !res.OK {
-		ui.Text(c, "✗ "+res.Err).FontSize(11).Bold().TextColor(t.Danger)
+		ui.Text(c, "✗ "+res.Err).FontSize(fs(11)).Bold().TextColor(t.Danger)
 		return
 	}
 	// 概览：状态 / 目标 / 耗时 / 字节数。
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 		ui.Badge(c, "TCP 200 OK").TextColor(t.Success)
-		ui.Text(c, res.URL).FontSize(11)
-		ui.Text(c, fmt.Sprintf("%d ms", res.DurationMS)).FontSize(11).TextColor(t.TextMuted)
-		ui.Text(c, fmt.Sprintf("收 %d B", res.Size)).FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, res.URL).FontSize(fs(11))
+		ui.Text(c, fmt.Sprintf("%d ms", res.DurationMS)).FontSize(fs(11)).TextColor(t.TextMuted)
+		ui.Text(c, fmt.Sprintf("收 %d B", res.Size)).FontSize(fs(11)).TextColor(t.TextMuted)
 	})
 	// 发送预览：十六进制展示实际发出的字节。
 	if len(res.Sent) > 0 {
-		ui.Text(c, fmt.Sprintf("已发送 %d 字节：", len(res.Sent))).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, fmt.Sprintf("已发送 %d 字节：", len(res.Sent))).FontSize(fs(10)).TextColor(t.TextMuted)
 		sentPrev := hexPreview(res.Sent, 64)
-		ui.Text(c, sentPrev).FontSize(10).TextColor(t.TextMuted).Selectable()
+		ui.Text(c, sentPrev).FontSize(fs(10)).TextColor(t.TextMuted).Selectable()
 	}
 	// 响应体：可选中复制；二进制为 hex dump，JSON 为美化文本。
 	label := "响应内容"
@@ -88,9 +88,9 @@ func (a *App) tcpDebugResultView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	} else if res.IsJSON {
 		label = "响应内容（JSON 已格式化）"
 	}
-	ui.Text(c, label).FontSize(11).Bold()
+	ui.Text(c, label).FontSize(fs(11)).Bold()
 	ui.Scroll(c).Grow(1).Height(200).Padding(0, 0, 32, 0).Children(func() {
-		ui.Text(c, res.Formatted).FontSize(11).Selectable()
+		ui.Text(c, res.Formatted).FontSize(fs(11)).Selectable()
 	})
 }
 

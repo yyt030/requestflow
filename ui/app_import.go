@@ -20,17 +20,17 @@ func (a *App) importPanel(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Fill().Children(func() {
 		ui.Scroll(c).Grow(1).Padding(16).Gap(10).Children(func() {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "从 Chrome 导入 cURL").FontSize(15).Bold()
+				ui.Text(c, "从 Chrome 导入 cURL").FontSize(fs(15)).Bold()
 				ui.Spacer(c)
 				if iconTextButton(c, t, "importclose", iconClose, "关闭", "关闭导入面板", false, false).Clicked() {
 					a.showImport = false
 					a.importMsg = ""
 				}
 			})
-			ui.Text(c, "在 Chrome 开发者工具 Network 面板中右键请求 → Copy → Copy as cURL，粘贴到下方，点击解析即可生成请求步骤。").FontSize(11).TextColor(t.TextMuted)
-			ui.Text(c, "支持 bash / cmd / PowerShell 三种复制格式；自动识别 Bearer Token、Cookie、查询参数与请求体。").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "在 Chrome 开发者工具 Network 面板中右键请求 → Copy → Copy as cURL，粘贴到下方，点击解析即可生成请求步骤。").FontSize(fs(11)).TextColor(t.TextMuted)
+			ui.Text(c, "支持 bash / cmd / PowerShell 三种复制格式；自动识别 Bearer Token、Cookie、查询参数与请求体。").FontSize(fs(11)).TextColor(t.TextMuted)
 			ui.Divider(c)
-			ui.Text(c, "或导入整个 API 定义").FontSize(12).Bold()
+			ui.Text(c, "或导入整个 API 定义").FontSize(fs(12)).Bold()
 			fieldHint(c, t, "支持 Postman Collection v2.1 / OpenAPI 3.x / Swagger 2.0；自动转成多步骤场景（文件夹/路径展开为步骤，变量/认证/Body 保留）。")
 			if ui.Button(c, "📂 导入 Postman / OpenAPI 文件").Clicked() {
 				a.importAPIFile()
@@ -43,7 +43,7 @@ func (a *App) importPanel(c *ui.Context, t *ui.Theme) {
 				if strings.HasPrefix(a.importMsg, "✗") {
 					msgColor = t.Danger
 				}
-				ui.Text(c, a.importMsg).FontSize(11).TextColor(msgColor)
+				ui.Text(c, a.importMsg).FontSize(fs(11)).TextColor(msgColor)
 			}
 		})
 		ui.Row(c).Gap(8).Padding(16, 12).AlignItems(ui.Center).Children(func() {
@@ -80,8 +80,8 @@ func (a *App) openHistory() {
 func (a *App) historyPanel(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Gap(10).Padding(14, 16).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "请求历史").FontSize(15).Bold()
-			ui.Text(c, fmt.Sprintf("共 %d 条（exe 同目录 requestflow-history.jsonl）", len(a.historyList))).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "请求历史").FontSize(fs(15)).Bold()
+			ui.Text(c, fmt.Sprintf("共 %d 条（exe 同目录 requestflow-history.jsonl）", len(a.historyList))).FontSize(fs(10)).TextColor(t.TextMuted)
 			ui.Spacer(c)
 			if ui.Button(c, "↻ 刷新").Clicked() {
 				a.openHistory()
@@ -101,12 +101,12 @@ func (a *App) historyPanel(c *ui.Context, t *ui.Theme) {
 		})
 		if a.historyMsg != "" {
 			ui.Row(c).Padding(0, 16, 6, 16).Children(func() {
-				ui.Text(c, a.historyMsg).FontSize(11).TextColor(t.Accent)
+				ui.Text(c, a.historyMsg).FontSize(fs(11)).TextColor(t.Accent)
 			})
 		}
 		ui.Scroll(c).Grow(1).Padding(6, 16, 16, 16).Gap(4).Children(func() {
 			if len(a.historyList) == 0 {
-				ui.Text(c, "暂无历史。发送一次调试请求后会自动记录。").FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, "暂无历史。发送一次调试请求后会自动记录。").FontSize(fs(11)).TextColor(t.TextMuted)
 				return
 			}
 			for _, e := range a.historyList {
@@ -115,8 +115,8 @@ func (a *App) historyPanel(c *ui.Context, t *ui.Theme) {
 					ui.Box(c).Width(5).Height(24).Radius(2).Background(methodColor(ent.Method))
 					ui.Column(c).Grow(1).Gap(2).Children(func() {
 						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, ent.Method).FontSize(11).Bold().Width(52)
-							ui.Text(c, previewURL(ent.URL)).FontSize(11)
+							ui.Text(c, ent.Method).FontSize(fs(11)).Bold().Width(52)
+							ui.Text(c, previewURL(ent.URL)).FontSize(fs(11))
 						})
 						status := ""
 						if ent.Error != "" {
@@ -124,7 +124,7 @@ func (a *App) historyPanel(c *ui.Context, t *ui.Theme) {
 						} else {
 							status = fmt.Sprintf("%d · %d ms · %s", ent.Status, ent.DurationMS, ent.Source)
 						}
-						ui.Text(c, ent.Time+"  "+status).FontSize(10).TextColor(t.TextMuted)
+						ui.Text(c, ent.Time+"  "+status).FontSize(fs(10)).TextColor(t.TextMuted)
 					})
 					if ui.Button(c, "载入调试").Clicked() {
 						a.loadHistoryToDebug(ent)

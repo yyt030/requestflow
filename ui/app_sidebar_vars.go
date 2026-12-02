@@ -39,13 +39,13 @@ func (a *App) environmentEditor(c *ui.Context, t *ui.Theme) {
 					envRow.Background(t.SurfaceHover)
 				}
 				envRow.Children(func() {
-					ui.Text(c, envLabel).FontSize(11).TextColor(t.Text)
+					ui.Text(c, envLabel).FontSize(fs(11)).TextColor(t.Text)
 				})
 				if envRow.Clicked() {
 					a.openEnvEdit()
 				}
 				ui.Spacer(c)
-				ui.Text(c, fmt.Sprintf("%d 项", varCount)).FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, fmt.Sprintf("%d 项", varCount)).FontSize(fs(10)).TextColor(t.TextMuted)
 			}, nil)
 
 		// 全局变量节点组。
@@ -68,7 +68,7 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 	// 分组标题：图标入图标槽，标题入文字区，与其他节点文字左对齐。
 	treeLine(c, "group-"+target, nil,
 		func() { ui.Icon(c, icon).Size(13, 13).TextColor(iconColor) },
-		func() { ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted) }, nil)
+		func() { ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.TextMuted) }, nil)
 
 	keys := make([]string, 0, len(vars))
 	for k := range vars {
@@ -88,12 +88,12 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 					nameRow.Background(t.SurfaceHover)
 				}
 				nameRow.Children(func() {
-					ui.Text(c, key).FontSize(11).TextColor(t.Text)
+					ui.Text(c, key).FontSize(fs(11)).TextColor(t.Text)
 				})
 				if nameRow.Clicked() {
 					a.openVarEdit(target, key)
 				}
-				ui.Text(c, "= "+summary).FontSize(10).TextColor(t.TextMuted).SingleLine().Grow(1)
+				ui.Text(c, "= "+summary).FontSize(fs(10)).TextColor(t.TextMuted).SingleLine().Grow(1)
 			},
 			func() {
 				if treeIconButton(c, t, "del", iconClose, "删除变量", t.Danger, 20).Clicked() {
@@ -111,7 +111,7 @@ func (a *App) varGroup(c *ui.Context, t *ui.Theme, title, target string, vars ma
 		add.Children(func() {
 			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
-				ui.Text(c, "新建变量").FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, "新建变量").FontSize(fs(11)).TextColor(t.TextMuted)
 			})
 		})
 		if add.Clicked() {
@@ -133,7 +133,7 @@ func (a *App) sceneNameNode(c *ui.Context, t *ui.Theme) {
 		nameRow.Background(t.SurfaceHover)
 	}
 	nameRow.Children(func() {
-		ui.Text(c, name).FontSize(11).Bold().SingleLine()
+		ui.Text(c, name).FontSize(fs(11)).Bold().SingleLine()
 	})
 	if nameRow.Clicked() {
 		a.openNameEdit()

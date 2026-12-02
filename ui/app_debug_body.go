@@ -30,8 +30,8 @@ func (a *App) bodyJSONPathSplit(c *ui.Context, t *ui.Theme, res *engine.DebugRes
 	ui.SplitPercent(c, &a.splitJSONPath, func() {
 		ui.Column(c).Fill().Children(func() {
 			ui.Row(c).Padding(8, 12, 4, 12).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "完整响应体").FontSize(10).Bold().TextColor(t.TextMuted)
-				ui.Text(c, "（原文本，未应用 JSONPath）").FontSize(9).TextColor(t.TextMuted)
+				ui.Text(c, "完整响应体").FontSize(fs(10)).Bold().TextColor(t.TextMuted)
+				ui.Text(c, "（原文本，未应用 JSONPath）").FontSize(fs(9)).TextColor(t.TextMuted)
 			})
 			ui.Divider(c)
 			ui.Scroll(c).Grow(1).Padding(8, 12, 12, 12).Children(func() {
@@ -41,16 +41,16 @@ func (a *App) bodyJSONPathSplit(c *ui.Context, t *ui.Theme, res *engine.DebugRes
 	}, func() {
 		ui.Column(c).Fill().Children(func() {
 			ui.Row(c).Padding(8, 12, 4, 12).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "JSONPath 结果 · "+strings.TrimSpace(a.respJSONPath)).FontSize(10).Bold().TextColor(t.Accent)
+				ui.Text(c, "JSONPath 结果 · "+strings.TrimSpace(a.respJSONPath)).FontSize(fs(10)).Bold().TextColor(t.Accent)
 			})
 			ui.Divider(c)
 			ui.Scroll(c).Grow(1).Padding(8, 12, 12, 12).Children(func() {
 				text, errMsg := a.responseJSONPathText(res)
 				if errMsg != "" {
-					ui.Text(c, errMsg).FontSize(11).TextColor(t.Danger)
+					ui.Text(c, errMsg).FontSize(fs(11)).TextColor(t.Danger)
 					return
 				}
-				ui.Text(c, text).FontSize(11).Selectable()
+				ui.Text(c, text).FontSize(fs(11)).Selectable()
 			})
 		})
 	}).Grow(1)
@@ -66,15 +66,15 @@ func (a *App) bodyKVList(c *ui.Context, t *ui.Theme, kvs []engine.KV, empty, sep
 		}
 	}
 	if len(shown) == 0 {
-		ui.Text(c, empty).FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, empty).FontSize(fs(11)).TextColor(t.TextMuted)
 		return
 	}
 	ui.Column(c).Gap(4).Selectable().Children(func() {
 		for _, kv := range shown {
 			kv := kv
 			ui.Row(c).Gap(8).Children(func() {
-				ui.Text(c, kv.Key+sep).FontSize(11).Bold().Width(180)
-				ui.Text(c, kv.Value).FontSize(11)
+				ui.Text(c, kv.Key+sep).FontSize(fs(11)).Bold().Width(180)
+				ui.Text(c, kv.Value).FontSize(fs(11))
 			})
 		}
 	})
@@ -101,15 +101,15 @@ func (a *App) filterNoopHint(res *engine.DebugResult) string {
 // bodyTextView 渲染响应体：按原始/格式化模式、JSONPath、关键字过滤计算结果。
 func (a *App) bodyTextView(c *ui.Context, t *ui.Theme, res *engine.DebugResult) {
 	if hint := a.filterNoopHint(res); hint != "" {
-		ui.Text(c, hint).FontSize(10).TextColor(t.Accent)
+		ui.Text(c, hint).FontSize(fs(10)).TextColor(t.Accent)
 		ui.Box(c).Height(4)
 	}
 	text, errMsg := a.responseBodyText(res)
 	if errMsg != "" {
-		ui.Text(c, errMsg).FontSize(11).TextColor(t.Danger)
+		ui.Text(c, errMsg).FontSize(fs(11)).TextColor(t.Danger)
 		return
 	}
-	tx := ui.Text(c, text).FontSize(11).Selectable()
+	tx := ui.Text(c, text).FontSize(fs(11)).Selectable()
 	if a.respBodyMode == 2 {
 		// Hex 转储靠空格对齐列，必须用等宽字体，否则字节列与 ASCII 区会错位。
 		tx.Font("monospace")

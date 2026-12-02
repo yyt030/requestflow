@@ -13,7 +13,8 @@ import (
 func Execute() {
 	opts := parseFlags()
 
-	logger.Init(opts.logDir)
+	// 默认不生成日志文件；仅 -log 或 -logdir 显式开启时才落盘。
+	logger.Init(opts.logFile || opts.logDir != "", opts.logDir)
 	defer logger.Close()
 	logger.Printf("RequestFlow 启动 %s (commit %s)", version.Short(), version.Commit)
 
@@ -36,6 +37,7 @@ type options struct {
 	dataFile   string
 	reportPath string
 	version    bool
+	logFile    bool
 	logDir     string
 	software   bool
 }

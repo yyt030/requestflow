@@ -173,7 +173,7 @@ func toolbarIconButton(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, tip
 func toolbarIconLabel(c *ui.Context, t *ui.Theme, icon *ui.SVG, label string, iconCol ui.Color) {
 	ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, icon).Size(15, 15).TextColor(iconCol)
-		ui.Text(c, label).FontSize(12).SingleLine()
+		ui.Text(c, label).FontSize(fs(12)).SingleLine()
 	})
 }
 
@@ -217,7 +217,7 @@ func iconTextButton(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, label,
 	b.Children(func() {
 		ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, ic).Size(15, 15).TextColor(iconCol)
-			ui.Text(c, txt).FontSize(12).SingleLine().TextColor(fg)
+			ui.Text(c, txt).FontSize(fs(12)).SingleLine().TextColor(fg)
 		})
 	})
 	return b

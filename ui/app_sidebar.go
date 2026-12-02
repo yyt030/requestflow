@@ -24,7 +24,7 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 			if collapseBtn.Clicked() {
 				a.sidebarCollapsed = false
 			}
-			ui.Text(c, "树").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "树").FontSize(fs(10)).TextColor(t.TextMuted)
 		})
 		return
 	}
@@ -32,7 +32,7 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 		// 面板标题栏：命名空间 + 折叠按钮。
 		ui.Row(c).Padding(12, 12, 8, 12).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, iconFolder).Size(16, 16).TextColor(brandOrange)
-			ui.Text(c, "资源管理器").FontSize(13).Bold()
+			ui.Text(c, "资源管理器").FontSize(fs(13)).Bold()
 			ui.Spacer(c)
 			// 新建场景：放在标题栏右侧，与折叠按钮并排（标准 IDE 习惯）。
 			newSceneBtn := ui.ButtonBase(c.Key("new-scene")).Size(26, 26).Radius(5).
@@ -101,8 +101,9 @@ func treeLine(c *ui.Context, key string, arrow, icon, body, tail func()) ui.Elem
 }
 
 // treeFolderRow 文件夹根节点行：折叠箭头 + 文件夹图标 + 标题 + 尾部操作。
-func (a *App) treeFolderRow(c *ui.Context, t *ui.Theme, key string, open *bool, icon *ui.SVG, iconColor ui.Color, label func(), tail func()) {
-	treeLine(c, key,
+// 返回行元素，便于调用方挂载右键菜单（如场景文件夹的「粘贴到本场景」）。
+func (a *App) treeFolderRow(c *ui.Context, t *ui.Theme, key string, open *bool, icon *ui.SVG, iconColor ui.Color, label func(), tail func()) ui.Element {
+	return treeLine(c, key,
 		func() {
 			arrow := iconChevronRight
 			if *open {
@@ -136,7 +137,7 @@ func treeTextButton(c *ui.Context, t *ui.Theme, key, label, tip string, col ui.C
 		b.Background(t.SurfaceHover)
 	}
 	b.Children(func() {
-		ui.Text(c, label).FontSize(11).TextColor(col)
+		ui.Text(c, label).FontSize(fs(11)).TextColor(col)
 	})
 	return b
 }

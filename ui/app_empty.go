@@ -19,8 +19,8 @@ func (a *App) editorEmpty(c *ui.Context, t *ui.Theme) {
 					ui.Icon(c, iconFolder).Size(26, 26).TextColor(t.Accent)
 				})
 				ui.Column(c).Gap(3).Children(func() {
-					ui.Text(c, "开始编排你的请求流程").FontSize(16).Bold()
-					ui.Text(c, "选中左侧步骤即可在此配置；或点下方快捷入口新建一步。").FontSize(11).TextColor(t.TextMuted)
+					ui.Text(c, "开始编排你的请求流程").FontSize(fs(16)).Bold()
+					ui.Text(c, "选中左侧步骤即可在此配置；或点下方快捷入口新建一步。").FontSize(fs(11)).TextColor(t.TextMuted)
 				})
 			})
 
@@ -29,7 +29,7 @@ func (a *App) editorEmpty(c *ui.Context, t *ui.Theme) {
 
 			// 快捷入口：常用步骤卡片，点击即新建并选中，直接可配置。
 			ui.Column(c).Gap(8).Children(func() {
-				ui.Text(c, "快捷新建").FontSize(12).Bold()
+				ui.Text(c, "快捷新建").FontSize(fs(12)).Bold()
 				fieldHint(c, t, "点击任意卡片新建一个步骤，并立即在右侧打开配置。")
 				ui.Row(c).Gap(10).Children(func() {
 					emptyStepCard(c, t, "http", iconSend, "HTTP 请求", "发送 HTTP / HTTPS 请求", stepColors[model.StepRequest], func() {
@@ -51,7 +51,7 @@ func (a *App) editorEmpty(c *ui.Context, t *ui.Theme) {
 
 			// 操作指引：三行关键交互说明。
 			ui.Column(c).Gap(6).Background(t.Surface).Radius(8).Padding(12).Children(func() {
-				ui.Text(c, "上手提示").FontSize(12).Bold()
+				ui.Text(c, "上手提示").FontSize(fs(12)).Bold()
 				emptyTipRow(c, t, "1", "左侧文件树点选步骤配置，双击 HTTP 步骤进入接口调试。")
 				emptyTipRow(c, t, "2", "URL 与字段支持 {{变量名}}，点输入框旁 ⊕变量 一键插入。")
 				emptyTipRow(c, t, "3", "顶部「▶ 运行」一键执行整个场景，结果在「运行结果」标签查看。")
@@ -80,8 +80,8 @@ func (a *App) emptyOverview(c *ui.Context, t *ui.Theme) {
 // emptyStatBox 单个概览信息块：上标签、下数值，等宽。
 func emptyStatBox(c *ui.Context, t *ui.Theme, label, value string) {
 	ui.Column(c).Grow(1).Gap(3).Background(t.Surface).Radius(8).Padding(10, 12).Children(func() {
-		ui.Text(c, label).FontSize(10).TextColor(t.TextMuted)
-		ui.Text(c, value).FontSize(13).Bold().SingleLine()
+		ui.Text(c, label).FontSize(fs(10)).TextColor(t.TextMuted)
+		ui.Text(c, value).FontSize(fs(13)).Bold().SingleLine()
 	})
 }
 
@@ -96,8 +96,8 @@ func emptyStepCard(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, title, 
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, icon).Size(20, 20).TextColor(col)
 			ui.Column(c).Gap(2).Children(func() {
-				ui.Text(c, title).FontSize(12).Bold()
-				ui.Text(c, desc).FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, title).FontSize(fs(12)).Bold()
+				ui.Text(c, desc).FontSize(fs(10)).TextColor(t.TextMuted)
 			})
 		})
 	})
@@ -110,9 +110,9 @@ func emptyStepCard(c *ui.Context, t *ui.Theme, key string, icon *ui.SVG, title, 
 func emptyTipRow(c *ui.Context, t *ui.Theme, num, text string) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Width(18).Height(18).Radius(9).Background(t.Accent.Mix(t.Surface, 0.86)).Center().Children(func() {
-			ui.Text(c, num).FontSize(10).Bold().TextColor(t.Accent)
+			ui.Text(c, num).FontSize(fs(10)).Bold().TextColor(t.Accent)
 		})
-		ui.Text(c, text).FontSize(11)
+		ui.Text(c, text).FontSize(fs(11))
 	})
 }
 

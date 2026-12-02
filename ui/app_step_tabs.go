@@ -79,26 +79,26 @@ func (a *App) stepTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab stri
 func (a *App) requestTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab string) {
 	switch tab {
 	case "Params":
-		ui.Text(c, "查询参数 Query").FontSize(12).Bold()
+		ui.Text(c, "查询参数 Query").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "每行 key: value，如 page: {{page}}，自动拼到 URL；支持 {{变量名}}。")
 		queryText := mapToColonString(step.Query)
 		if resizableTextArea(c, t, &queryText, &a.reqQueryHeight, "page: {{page}}", 60, 600) {
 			step.Query = stringToMap(queryText, ":")
 		}
 	case "Headers":
-		ui.Text(c, "请求头 Headers").FontSize(12).Bold()
+		ui.Text(c, "请求头 Headers").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "每行 key: value，可直接粘贴 Chrome 复制的请求头；支持 {{变量}}。")
 		headerText := mapToColonString(step.Headers)
 		if resizableTextArea(c, t, &headerText, &a.reqHeadersHeight, "Authorization: Bearer {{token}}", 60, 600) {
 			step.Headers = stringToMap(headerText, ":")
 		}
 	case "Body":
-		ui.Text(c, "请求体 Body").FontSize(12).Bold()
+		ui.Text(c, "请求体 Body").FontSize(fs(12)).Bold()
 		bodyEditor(c, t, &step.BodyType, &step.Body, &step.FormData,
 			&step.GraphQLQuery, &step.GraphQLVariables, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.bodyFmtMsg,
 			&step.BodyFrom, &step.BodyFile, a.pickSendFile)
 	case "Auth":
-		ui.Text(c, "认证").FontSize(12).Bold()
+		ui.Text(c, "认证").FontSize(fs(12)).Bold()
 		authEditor(c, t, &step.AuthType, &step.AuthToken, &step.AuthUser, &step.AuthPass,
 			&step.AuthKeyName, &step.AuthKeyValue, &step.AuthKeyIn,
 			&step.AuthTokenURL, &step.AuthClientID, &step.AuthClientSecret, &step.AuthScope, &step.AuthGrantType)
@@ -109,7 +109,7 @@ func (a *App) requestTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab s
 	case "脚本":
 		a.editorRequestScripts(c, t, step)
 	default: // 兼容旧数据：若某处仍传入已移除的「常规」，给出迁移提示。
-		ui.Text(c, "请求方法与 URL 已移至上方请求行配置。").FontSize(12).Bold()
+		ui.Text(c, "请求方法与 URL 已移至上方请求行配置。").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "相对路径自动拼接 Base URL，完整 http(s):// 则忽略；配置后点请求行右侧【▶ 发送】。")
 	}
 }

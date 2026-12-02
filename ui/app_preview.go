@@ -72,8 +72,8 @@ func firstArrayElement(vars map[string]string) string {
 func (a *App) extractPreview(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Divider(c)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "实时预览").FontSize(12).Bold().TextColor(t.Accent)
-		ui.Text(c, "基于最近一次调试响应自动刷新").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "实时预览").FontSize(fs(12)).Bold().TextColor(t.Accent)
+		ui.Text(c, "基于最近一次调试响应自动刷新").FontSize(fs(10)).TextColor(t.TextMuted)
 		ui.Spacer(c)
 		a.previewSourceBadge(c, t)
 		if len(step.Extract) > 0 {
@@ -110,18 +110,18 @@ func (a *App) previewExtractRow(c *ui.Context, t *ui.Theme, idx int, item engine
 	ui.Column(c).Padding(8).Gap(4).Background(t.Surface).Radius(8).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Badge(c, fmt.Sprintf("%d", idx+1)).TextColor(t.Accent)
-			ui.Text(c, item.Name).FontSize(11).Bold()
-			ui.Text(c, fmt.Sprintf("%s / %s · %s", item.Source, item.Kind, item.Path)).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, item.Name).FontSize(fs(11)).Bold()
+			ui.Text(c, fmt.Sprintf("%s / %s · %s", item.Source, item.Kind, item.Path)).FontSize(fs(10)).TextColor(t.TextMuted)
 			ui.Spacer(c)
 			if item.Err == "" && item.Count > 0 {
-				ui.Text(c, fmt.Sprintf("%d 条", item.Count)).FontSize(10).TextColor(t.Success)
+				ui.Text(c, fmt.Sprintf("%d 条", item.Count)).FontSize(fs(10)).TextColor(t.Success)
 			}
 		})
 		if item.Err != "" {
-			ui.Text(c, "✗ "+item.Err).FontSize(10).TextColor(t.Danger)
+			ui.Text(c, "✗ "+item.Err).FontSize(fs(10)).TextColor(t.Danger)
 		} else {
 			ui.Column(c).Selectable().Children(func() {
-				ui.Text(c, item.Text).FontSize(11)
+				ui.Text(c, item.Text).FontSize(fs(11))
 			})
 			if item.Default {
 				fieldHint(c, t, "未提取到值，已使用默认值")
@@ -134,8 +134,8 @@ func (a *App) previewExtractRow(c *ui.Context, t *ui.Theme, idx int, item engine
 func (a *App) processPreview(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Divider(c)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "实时预览").FontSize(12).Bold().TextColor(t.Accent)
-		ui.Text(c, "基于最近响应提取的变量，自动刷新").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "实时预览").FontSize(fs(12)).Bold().TextColor(t.Accent)
+		ui.Text(c, "基于最近响应提取的变量，自动刷新").FontSize(fs(10)).TextColor(t.TextMuted)
 		ui.Spacer(c)
 		a.previewSourceBadge(c, t)
 	})
@@ -150,21 +150,21 @@ func (a *App) processPreview(c *ui.Context, t *ui.Theme, step *model.Step) {
 	item := engine.PreviewProcess(*step, vars)
 	ui.Column(c).Padding(10).Gap(6).Background(t.Surface).Radius(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "处理操作").FontSize(11).TextColor(t.TextMuted)
-			ui.Text(c, procOpLabel(item.Op)).FontSize(11).Bold()
-			ui.Text(c, "→ 输出变量").FontSize(11).TextColor(t.TextMuted)
-			ui.Text(c, item.OutName).FontSize(11).Bold().TextColor(t.Accent)
+			ui.Text(c, "处理操作").FontSize(fs(11)).TextColor(t.TextMuted)
+			ui.Text(c, procOpLabel(item.Op)).FontSize(fs(11)).Bold()
+			ui.Text(c, "→ 输出变量").FontSize(fs(11)).TextColor(t.TextMuted)
+			ui.Text(c, item.OutName).FontSize(fs(11)).Bold().TextColor(t.Accent)
 		})
 		if item.Err != "" {
-			ui.Text(c, "✗ "+item.Err).FontSize(11).TextColor(t.Danger)
+			ui.Text(c, "✗ "+item.Err).FontSize(fs(11)).TextColor(t.Danger)
 			fieldHint(c, t, "多半是来源变量为空或参数不匹配；可点下方默认例子套用一组可运行配置。")
 		} else {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "结果").FontSize(11).TextColor(t.TextMuted)
-				ui.Text(c, item.Delta).FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, "结果").FontSize(fs(11)).TextColor(t.TextMuted)
+				ui.Text(c, item.Delta).FontSize(fs(10)).TextColor(t.TextMuted)
 			})
 			ui.Column(c).Selectable().Children(func() {
-				ui.Text(c, item.AfterT).FontSize(11)
+				ui.Text(c, item.AfterT).FontSize(fs(11))
 			})
 		}
 	})
@@ -188,7 +188,7 @@ func (a *App) previewSourceBadge(c *ui.Context, t *ui.Theme) {
 // previewEmpty 预览无响应时的引导，提供一键载入内置示例响应。
 func (a *App) previewEmpty(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Gap(6).Padding(12).Background(t.Surface).Radius(8).Children(func() {
-		ui.Text(c, "还没有可预览的调试响应").FontSize(11).Bold()
+		ui.Text(c, "还没有可预览的调试响应").FontSize(fs(11)).Bold()
 		fieldHint(c, t, "到【接口调试】发送一次请求即可自动预览；也可直接载入内置示例响应体验下面的例子。")
 		ui.Row(c).Gap(8).Wrap().Children(func() {
 			if ui.Button(c, "载入示例 JSON 响应").Clicked() {

@@ -32,12 +32,12 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 			}
 		}
 		if failDetail != "" {
-			if ui.Button(c, truncateRunes(status, 80)).FontSize(10).TextColor(t.Danger).
+			if ui.Button(c, truncateRunes(status, 80)).FontSize(fs(10)).TextColor(t.Danger).
 				Tooltip("点击查看完整错误").Clicked() {
 				a.showErrorDetail(failDetail)
 			}
 		} else {
-			ui.Text(c, status).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, status).FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 		ui.Box(c).Width(1).Height(12).Background(t.Border.Mix(t.Surface, 0.2))
 		// ── 当前环境 ──
@@ -45,16 +45,16 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 		if env == "" {
 			env = "无环境"
 		}
-		ui.Text(c, "环境: "+truncateRunes(env, 16)).FontSize(10).TextColor(t.Accent)
+		ui.Text(c, "环境: "+truncateRunes(env, 16)).FontSize(fs(10)).TextColor(t.Accent)
 		// ── 代理状态 ──
-		ui.Text(c, "代理: 未启用").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "代理: 未启用").FontSize(fs(10)).TextColor(t.TextMuted)
 		ui.Spacer(c)
 		// ── 保存状态 ──
 		if a.filePath != "" {
-			ui.Text(c, "● 已保存").FontSize(10).TextColor(t.Success)
-			ui.Text(c, truncateRunes(a.filePath, 40)).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "● 已保存").FontSize(fs(10)).TextColor(t.Success)
+			ui.Text(c, truncateRunes(a.filePath, 40)).FontSize(fs(10)).TextColor(t.TextMuted)
 		} else {
-			ui.Text(c, "○ 未保存").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "○ 未保存").FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 	})
 }

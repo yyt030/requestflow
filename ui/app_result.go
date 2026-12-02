@@ -28,13 +28,13 @@ func (a *App) console(c *ui.Context, t *ui.Theme) {
 						failed++
 					}
 				}
-				ui.Text(c, fmt.Sprintf("数据驱动 %d 轮 · %d 通过 / %d 失败", len(a.dataResults), passed, failed)).FontSize(11).TextColor(t.Accent)
+				ui.Text(c, fmt.Sprintf("数据驱动 %d 轮 · %d 通过 / %d 失败", len(a.dataResults), passed, failed)).FontSize(fs(11)).TextColor(t.Accent)
 			} else if a.lastResult != nil {
 				label := "✓ 成功"
 				if !a.lastResult.OK {
 					label = "✗ 失败"
 				}
-				ui.Text(c, label).FontSize(11).TextColor(t.Accent)
+				ui.Text(c, label).FontSize(fs(11)).TextColor(t.Accent)
 			}
 		})
 		switch a.consoleView {
@@ -56,7 +56,7 @@ func (a *App) logView(c *ui.Context, t *ui.Theme) {
 	})
 	ui.Scroll(c).Grow(1).Padding(0, 12, 24, 12).Children(func() {
 		for _, line := range a.logs {
-			ui.Text(c, line).FontSize(11).SingleLine()
+			ui.Text(c, line).FontSize(fs(11)).SingleLine()
 		}
 	})
 }
@@ -97,14 +97,14 @@ func (a *App) resultView(c *ui.Context, t *ui.Theme) {
 
 	ui.Column(c).Fill().Padding(0, 10, 6, 10).Gap(6).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "数据源").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "数据源").FontSize(fs(11)).TextColor(t.TextMuted)
 			sel := a.resultVar
 			if ui.Select(c, &sel, names).Width(180).Changed() {
 				a.resultVar = sel
 				a.resultState = ui.ListState{}
 			}
 			ui.Spacer(c)
-			ui.Text(c, fmt.Sprintf("%d 行 × %d 列", len(rows), len(cols))).FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, fmt.Sprintf("%d 行 × %d 列", len(rows), len(cols))).FontSize(fs(11)).TextColor(t.TextMuted)
 			if len(cols) > 0 {
 				colOpts := append([]string{"全部列"}, cols...)
 				ci := a.resultCopyCol + 1
@@ -130,7 +130,7 @@ func (a *App) resultView(c *ui.Context, t *ui.Theme) {
 			}
 		})
 		if len(cols) == 0 {
-			ui.Text(c, "该变量是标量数组，导出时会生成单列表。").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "该变量是标量数组，导出时会生成单列表。").FontSize(fs(11)).TextColor(t.TextMuted)
 			return
 		}
 		tableCols := make([]ui.TableColumn, len(cols))
@@ -139,7 +139,7 @@ func (a *App) resultView(c *ui.Context, t *ui.Theme) {
 		}
 		ui.Table(c, &a.resultState, tableCols, len(rows), func(row, col int) {
 			if row >= 0 && row < len(rows) && col >= 0 && col < len(rows[row]) {
-				ui.Text(c, rows[row][col]).FontSize(11).SingleLine()
+				ui.Text(c, rows[row][col]).FontSize(fs(11)).SingleLine()
 			}
 		}).Grow(1)
 	})

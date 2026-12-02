@@ -27,12 +27,15 @@ type App struct {
 	sceneStepCache  map[string][]model.Step
 
 	selectedStep int
-	logs         []string
-	running      bool
-	runOK        bool
-	lastResult   *engine.Result
-	currentEng   *engine.Engine
-	engMu        sync.RWMutex // 保护 currentEng 的跨 goroutine 读写
+	// 步骤剪贴板：右键复制/剪切后，可切到其它场景文件夹粘贴（跨场景移动/复制）。
+	stepClip    stepClipboard
+	clipPending *clipPendingOp // 右键菜单意图，帧首统一执行（immediate-mode）
+	logs        []string
+	running     bool
+	runOK       bool
+	lastResult  *engine.Result
+	currentEng  *engine.Engine
+	engMu       sync.RWMutex // 保护 currentEng 的跨 goroutine 读写
 
 	// 数据驱动运行
 	dataFile      string                 // 数据文件路径（CSV/JSON）

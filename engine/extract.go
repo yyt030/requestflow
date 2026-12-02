@@ -54,7 +54,7 @@ func extractOne(ctx *Context, resp *model.Response, ex model.Extract) (interface
 		return nil, nil
 	case "cookie":
 		for _, c := range resp.Cookies {
-			if c.Name == ex.Path {
+			if c != nil && c.Name == ex.Path {
 				return c.Value, nil
 			}
 		}

@@ -12,9 +12,9 @@ import (
 // emptyState 渲染居中的空状态占位：主提示 + 可选副提示，统一各面板无数据时的视觉。
 func emptyState(c *ui.Context, t *ui.Theme, title, subtitle string) {
 	ui.Column(c).Fill().Center().Gap(6).Children(func() {
-		ui.Text(c, title).FontSize(13).Bold().TextColor(t.TextMuted)
+		ui.Text(c, title).FontSize(fs(13)).Bold().TextColor(t.TextMuted)
 		if subtitle != "" {
-			ui.Text(c, subtitle).FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, subtitle).FontSize(fs(11)).TextColor(t.TextMuted)
 		}
 	})
 }
@@ -62,7 +62,7 @@ func fieldHint(c *ui.Context, t *ui.Theme, text string) {
 	// 用 Row + 固定宽图标槽，让说明文字从同一竖线起，与标题左对齐（不再用前导空格凑缩进）。
 	ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, iconInfo).Size(11, 11).TextColor(t.TextMuted.Mix(t.Text, 0.3))
-		ui.Text(c, text).FontSize(10).TextColor(t.TextMuted.Mix(t.Text, 0.3))
+		ui.Text(c, text).FontSize(fs(10)).TextColor(t.TextMuted.Mix(t.Text, 0.3))
 	})
 }
 
@@ -115,7 +115,7 @@ func formattedTextArea(c *ui.Context, t *ui.Theme, value *string, height *float3
 			}
 		}
 		if *status != "" {
-			ui.Text(c, *status).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, *status).FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 	})
 	resizableTextArea(c, t, value, height, placeholder, min, max)
@@ -133,7 +133,7 @@ func exampleChip(c *ui.Context, t *ui.Theme, key, label, tip string, width float
 		b.Border(1, t.Border.Mix(t.Surface, 0.35))
 	}
 	b.Children(func() {
-		ui.Text(c, label).FontSize(11).TextColor(t.Text).SingleLine()
+		ui.Text(c, label).FontSize(fs(11)).TextColor(t.Text).SingleLine()
 	})
 	return b.Clicked()
 }
@@ -143,8 +143,8 @@ func exampleChip(c *ui.Context, t *ui.Theme, key, label, tip string, width float
 func exampleGroup(c *ui.Context, t *ui.Theme, keyPrefix, title, tip string, width float32,
 	labels, tips []string, onClick func(i int)) {
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, title).FontSize(11).Bold().TextColor(t.Text)
-		ui.Text(c, tip).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, title).FontSize(fs(11)).Bold().TextColor(t.Text)
+		ui.Text(c, tip).FontSize(fs(10)).TextColor(t.TextMuted)
 	})
 	ui.Row(c).Gap(6).Wrap().Children(func() {
 		for i, label := range labels {

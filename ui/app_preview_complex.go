@@ -82,8 +82,8 @@ func complexProcessExamplesData() []processExample {
 func (a *App) complexExtractExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "复杂 JSON（20 条记录）").FontSize(11).Bold().TextColor(t.Text)
-			ui.Text(c, "先载入报文，再套用提取例子").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "复杂 JSON（20 条记录）").FontSize(fs(11)).Bold().TextColor(t.Text)
+			ui.Text(c, "先载入报文，再套用提取例子").FontSize(fs(10)).TextColor(t.TextMuted)
 		})
 		ui.Row(c).Gap(6).Wrap().Children(func() {
 			if exampleChip(c, t, "ex-cx-load", "载入20条报文", "把 header+body+20 条 list 的示例响应放进调试结果，例子立即出结果", 132) {

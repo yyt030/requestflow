@@ -24,6 +24,7 @@ type stepDragRef struct {
 
 // sceneStepOps 单个场景内步骤节点的交互意图。immediate-mode 下遍历时不能改切片，
 // 先把拖拽/删除意图记录在这里，循环外统一执行。
+// 复制/剪切/粘贴走 App 级 clipPending（ContextMenu 回调时机不同），不进本结构。
 type sceneStepOps struct {
 	dragFrom, dragTo int
 	dropPending      bool
@@ -103,21 +104,25 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 	}
 	open := a.treeFlag(a.sceneExpanded, key, isCurrent)
 	steps := a.sceneSteps(path)
-	a.treeFolderRow(c, t, "tree-scene-"+key, &open, iconFolder, brandOrange, func() {
-		nb := ui.Text(c, name).FontSize(11).SingleLine()
+	// 所有交互意图先记录，循环外统一执行，避免 immediate-mode 遍历中改切片。
+	ops := newSceneStepOps()
+	sceneRow := a.treeFolderRow(c, t, "tree-scene-"+key, &open, iconFolder, brandOrange, func() {
+		nb := ui.Text(c, name).FontSize(fs(11)).SingleLine()
 		if isCurrent {
 			nb.Bold().TextColor(t.Accent)
 		}
-		ui.Text(c, fmt.Sprintf("(%d)", len(steps))).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, fmt.Sprintf("(%d)", len(steps))).FontSize(fs(10)).TextColor(t.TextMuted)
 	}, nil)
+	// 场景文件夹右键：把剪贴板步骤粘贴到本场景开头/末尾，支持跨场景移动。
+	sceneRow.ContextMenu(func(m *ui.Menu) { a.sceneFolderContextMenu(m, path) })
 	a.sceneExpanded[key] = open
 	if !open {
+		// 折叠时也要执行文件夹右键的粘贴意图（菜单在折叠行上也能触发）。
+		a.applySceneOps(path, isCurrent, &ops)
 		return
 	}
 	q := strings.ToLower(strings.TrimSpace(a.stepSearch))
 	shown := 0
-	// 拖拽/删除意图先记录，循环外统一执行，避免 immediate-mode 遍历中改切片。
-	ops := newSceneStepOps()
 	for i := range steps {
 		step := &steps[i]
 		if q != "" && !strings.Contains(strings.ToLower(step.Name), q) &&
@@ -132,28 +137,15 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 		}
 		shown++
 	}
-	// reorderStep/deleteStep 操作内存模型 a.scenario，故非当前场景要先切换过去再执行。
-	// 切换会重载 a.scenario（不影响上面已从缓存读出的 steps 切片），循环外执行是安全的。
-	if ops.dropPending || ops.deleteIdx >= 0 {
-		if !isCurrent {
-			a.switchWorkspaceScene(path)
-		}
-		if ops.dropPending {
-			a.reorderStep(ops.dragFrom, ops.dragTo)
-		}
-		if ops.deleteIdx >= 0 {
-			a.deleteStep(ops.deleteIdx)
-			if a.filePath != "" {
-				a.saveTo(a.filePath)
-			}
-		}
-	}
+	// 循环外统一执行所有意图（重排/删除/复制/剪切/粘贴）。
+	// 这些操作读写内存模型 a.scenario，非当前场景在各自方法内会先切换过去再执行。
+	a.applySceneOps(path, isCurrent, &ops)
 	if shown == 0 {
 		text := "  （空场景，点下方 ＋ 新建步骤）"
 		if q != "" {
 			text = "  没有匹配的步骤"
 		}
-		ui.Text(c, text).FontSize(10).TextColor(t.TextMuted).Padding(4)
+		ui.Text(c, text).FontSize(fs(10)).TextColor(t.TextMuted).Padding(4)
 	}
 	// 新建步骤入口（统一）：弹出菜单列出全部 11 种类型，HTTP 请求置顶。
 	// 全应用只此一处新建入口；流程视图里的「新建步骤」已移除，标签栏「＋」是新建标签页。
@@ -170,7 +162,7 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 			}
 			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
-				ui.Text(c, label).FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, label).FontSize(fs(11)).TextColor(t.TextMuted)
 			})
 		})
 		add.PopoverMenuButton(func(m *ui.Menu) {
@@ -179,6 +171,26 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 			})
 		})
 	}, nil)
+}
+
+// applySceneOps 在遍历循环外统一执行一个场景内的拖拽/删除意图。
+// 复制/剪切/粘贴由 App 级 clipPending 在帧首执行，不经过这里。
+func (a *App) applySceneOps(path string, isCurrent bool, ops *sceneStepOps) {
+	if ops.dropPending {
+		if !isCurrent {
+			a.switchWorkspaceScene(path)
+		}
+		a.reorderStep(ops.dragFrom, ops.dragTo)
+	}
+	if ops.deleteIdx >= 0 {
+		if !isCurrent {
+			a.switchWorkspaceScene(path)
+		}
+		a.deleteStep(ops.deleteIdx)
+		if a.filePath != "" {
+			a.saveTo(a.filePath)
+		}
+	}
 }
 
 // sceneStepRow 场景下的单个步骤节点：点击选中并打开配置，双击 HTTP 步骤进入调试，
@@ -203,7 +215,7 @@ func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, ste
 	} else if !step.Enabled {
 		nameColor = t.TextMuted
 	}
-	return treeLine(c, fmt.Sprintf("tree-step-%s-%d", path, idx), nil,
+	line := treeLine(c, fmt.Sprintf("tree-step-%s-%d", path, idx), nil,
 		func() {
 			fileIconBtn := ui.ButtonBase(c.Key("en")).Size(16, 16).Radius(4).
 				Tooltip(enableTip).Cursor(ui.CursorPointer)
@@ -230,7 +242,7 @@ func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, ste
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
-				nb := ui.Text(c, name).FontSize(11).SingleLine()
+				nb := ui.Text(c, name).FontSize(fs(11)).SingleLine()
 				if selected {
 					nb.Bold()
 				}
@@ -260,4 +272,8 @@ func (a *App) sceneStepRow(c *ui.Context, t *ui.Theme, path string, idx int, ste
 				ops.deleteIdx = idx
 			}
 		})
+	// 步骤行右键：复制 / 剪切 / 粘贴到上下。
+	// 意图写入 App 级 clipPending，帧首统一执行（ContextMenu 回调时机所致）。
+	line.ContextMenu(func(m *ui.Menu) { a.stepContextMenu(m, path, idx) })
+	return line
 }

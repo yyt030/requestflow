@@ -55,7 +55,7 @@ func (a *App) tcpTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab strin
 	case "脚本":
 		a.editorRequestScripts(c, t, step)
 	case "调试":
-		ui.Text(c, "单步调试").FontSize(12).Bold()
+		ui.Text(c, "单步调试").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "独立于场景运行，按当前配置连一次、发一次、收一次并展示结果，不影响场景状态。")
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			if ui.Button(c, "⚡ 试发送此步骤").Clicked() {
@@ -67,7 +67,7 @@ func (a *App) tcpTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab strin
 }
 
 func (a *App) tcpConnView(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Text(c, "连接目标").FontSize(12).Bold()
+	ui.Text(c, "连接目标").FontSize(fs(12)).Bold()
 	fieldHint(c, t, "连接 TCP 服务端。主机与端口支持 {{变量}}；如需 TLS 加密勾选 TLS。keepalive 填探测周期秒数（如 30），0=关闭（默认）。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		ui.TextInput(c, &step.TCPHost).Placeholder("127.0.0.1 或 {{host}}").Grow(2).Label("主机 Host")
@@ -77,7 +77,7 @@ func (a *App) tcpConnView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	})
 
 	ui.Divider(c)
-	ui.Text(c, "连接模式（长连接 / 短连接）").FontSize(12).Bold()
+	ui.Text(c, "连接模式（长连接 / 短连接）").FontSize(fs(12)).Bold()
 	fieldHint(c, t, "short=短连接，每步独立建立、发完即关；long=长连接，按「连接名」跨步骤复用同一 socket，场景结束自动关闭。勾选「关闭连接」可显式释放指定长连接。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		connModes := []string{"short", "long"}
@@ -94,7 +94,7 @@ func (a *App) tcpConnView(c *ui.Context, t *ui.Theme, step *model.Step) {
 }
 
 func (a *App) tcpFrameView(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Text(c, "帧头类型").FontSize(12).Bold()
+	ui.Text(c, "帧头类型").FontSize(fs(12)).Bold()
 	fieldHint(c, t, "字符串头：位数可自定义（如 3/5/8），十进制长度字面值不足左补零，如 8 位头+8 字节报文→00000008。1 字节二进制头：最大 255 字节。2 字节二进制头：最大 65535 字节（64K-1），可切换字节序。仅在发送/读取选择 frame 模式时生效。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		ftype := step.TCPFrameType
@@ -128,7 +128,7 @@ func (a *App) tcpFrameView(c *ui.Context, t *ui.Theme, step *model.Step) {
 }
 
 func (a *App) tcpSendView(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Text(c, "发送数据").FontSize(12).Bold()
+	ui.Text(c, "发送数据").FontSize(fs(12)).Bold()
 	fieldHint(c, t, "内联文本支持 {{变量}} 与转义 \\n \\r\\n \\t \\xNN。line=末尾补换行；raw=原样；hex=十六进制；frame=按帧头类型自动加长度头。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		sendModes := []string{"line", "raw", "hex", "frame"}
@@ -143,7 +143,7 @@ func (a *App) tcpSendView(c *ui.Context, t *ui.Theme, step *model.Step) {
 	// 内容来源：内联文本 / 从文件读取。
 	src := bodySourceLabel(step.TCPSendFrom)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "内容来源").FontSize(11).Bold()
+		ui.Text(c, "内容来源").FontSize(fs(11)).Bold()
 		if ui.Select(c, &src, bodySources).Width(120).Changed() {
 			step.TCPSendFrom = bodySourceValue(src)
 		}
@@ -163,7 +163,7 @@ func (a *App) tcpSendView(c *ui.Context, t *ui.Theme, step *model.Step) {
 }
 
 func (a *App) tcpReadView(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Text(c, "读取响应").FontSize(12).Bold()
+	ui.Text(c, "读取响应").FontSize(fs(12)).Bold()
 	fieldHint(c, t, "line=读一行；all=读到连接关闭/超时；fixed=读固定字节；until=读到结束标记；frame=按帧头类型先读长度头再读定长报文。响应以文本供提取/断言使用。")
 	ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
 		readModes := []string{"line", "all", "fixed", "until", "frame"}

@@ -56,7 +56,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 				if a.stepNameEditing {
 					// 编辑态：短输入框 + 确认/取消。
-					ti := ui.TextInput(c, &a.stepNameBuf).Width(180).FontSize(13).Bold()
+					ti := ui.TextInput(c, &a.stepNameBuf).Width(180).FontSize(fs(13)).Bold()
 					if ti.Submitted() {
 						a.commitStepName(step)
 					}
@@ -66,7 +66,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					if name == "" {
 						name = "未命名步骤"
 					}
-					nt := ui.Text(c, name).FontSize(13).Bold().SingleLine()
+					nt := ui.Text(c, name).FontSize(fs(13)).Bold().SingleLine()
 					if step.Name == "" {
 						nt.TextColor(t.TextMuted)
 					}
@@ -78,7 +78,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 				}
 				// 类型徽标放在名称之后。
 				ui.Box(c).Width(46).Height(19).Radius(5).Background(t.Accent.Mix(t.Surface, 0.86)).Center().Children(func() {
-					ui.Text(c, string(step.Type)).FontSize(9).Bold().TextColor(t.Accent).SingleLine()
+					ui.Text(c, string(step.Type)).FontSize(fs(9)).Bold().TextColor(t.Accent).SingleLine()
 				})
 				if a.stepNameEditing {
 					if treeIconButton(c, t, "namecommit", iconCheck, "保存名称", t.Success, 26).Clicked() {
@@ -121,10 +121,10 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 			dirtyCount := a.tabBarWithNames(c, t, step, tabs)
 			ui.Spacer(c)
 			if dirtyCount > 0 {
-				ui.Text(c, "已修改").FontSize(10).TextColor(t.Success)
+				ui.Text(c, "已修改").FontSize(fs(10)).TextColor(t.Success)
 			}
 			if isReq {
-				ui.Text(c, "支持 {{变量}} · 下方为调试响应").FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, "支持 {{变量}} · 下方为调试响应").FontSize(fs(10)).TextColor(t.TextMuted)
 			}
 		})
 		ui.Divider(c)

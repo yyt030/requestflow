@@ -34,7 +34,7 @@ const sampleHTMLResponse = `<!doctype html><html><body>
 // 与处理示例统一为「分类标题 + 等宽 chip」布局，说明文字统一置于底部。
 func (a *App) extractExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
-		ui.Text(c, "一键套用提取示例").FontSize(12).Bold().TextColor(t.Accent)
+		ui.Text(c, "一键套用提取示例").FontSize(fs(12)).Bold().TextColor(t.Accent)
 
 		labels := []string{"JSON Token", "JSON里的list", "CSS 标题+链接"}
 		tips := []string{
@@ -110,7 +110,7 @@ func processExamplesData() []processExample {
 // 每类标题独立成行、按钮等宽对齐成网格；说明统一放在底部，不再夹在按钮之间。
 func (a *App) processExamples(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Column(c).Gap(8).Padding(10).Background(t.Surface).Radius(8).Children(func() {
-		ui.Text(c, "一键套用处理示例").FontSize(12).Bold().TextColor(t.Accent)
+		ui.Text(c, "一键套用处理示例").FontSize(fs(12)).Bold().TextColor(t.Accent)
 
 		base := processExamplesData()
 		baseLabels, baseTips := make([]string, len(base)), make([]string, len(base))

@@ -24,7 +24,7 @@ func (a *App) renderProcessForm(c *ui.Context, t *ui.Theme, step *model.Step, ra
 		a.renderRawArgs(c, t, step)
 		return
 	}
-	ui.Text(c, def.Desc).FontSize(11).TextColor(t.TextMuted)
+	ui.Text(c, def.Desc).FontSize(fs(11)).TextColor(t.TextMuted)
 	ui.Column(c).Gap(6).Children(func() {
 		for _, f := range def.Fields {
 			switch f.Kind {
@@ -53,7 +53,7 @@ func renderProcSelect(c *ui.Context, t *ui.Theme, step *model.Step, f procField)
 		if ui.Select(c, &cur, f.Options).Label(f.Label).Width(150).Changed() {
 			step.Args[f.Key] = cur
 		}
-		ui.Text(c, f.Placeholder).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, f.Placeholder).FontSize(fs(10)).TextColor(t.TextMuted)
 	})
 }
 

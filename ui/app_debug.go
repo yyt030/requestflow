@@ -26,8 +26,8 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 		ui.Column(c).Gap(8).Padding(10, 12, 6, 12).Children(func() {
 			// 标题行。
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "接口调试").FontSize(13).Bold()
-				ui.Text(c, "单独发送请求并查看响应").FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, "接口调试").FontSize(fs(13)).Bold()
+				ui.Text(c, "单独发送请求并查看响应").FontSize(fs(10)).TextColor(t.TextMuted)
 				ui.Spacer(c)
 				if a.debugResult != nil && a.debugResult.Curl != "" {
 					if iconTextButton(c, t, "importcurl", iconImport, "导入此 cURL", "把当前请求作为 cURL 导入", false, false).Clicked() {
@@ -52,7 +52,7 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 			})
 			// 超时与证书：收起为一行小字，默认不占视觉重心。
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "超时(秒)").FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, "超时(秒)").FontSize(fs(10)).TextColor(t.TextMuted)
 				ui.TextInput(c, &a.debugTimeout).Width(60)
 				ui.Checkbox(c, &a.debugInsecure, "跳过 TLS 校验")
 			})
@@ -63,9 +63,9 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 			dirtyCount := a.debugTabBarWithDots(c, t)
 			ui.Spacer(c)
 			if dirtyCount > 0 {
-				ui.Text(c, "已修改").FontSize(10).TextColor(t.Success)
+				ui.Text(c, "已修改").FontSize(fs(10)).TextColor(t.Success)
 			}
-			ui.Text(c, "支持 {{变量}}").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "支持 {{变量}}").FontSize(fs(10)).TextColor(t.TextMuted)
 		})
 		ui.Divider(c)
 		ui.Scroll(c).Grow(1).Padding(10, 12, 8, 12).Children(func() {
@@ -106,8 +106,8 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 					statusColor = t.Danger
 				}
 				ui.Badge(c, fmt.Sprintf("%d %s", a.debugResult.StatusCode, a.debugResult.StatusText)).TextColor(statusColor)
-				ui.Text(c, fmt.Sprintf("%d ms", a.debugResult.DurationMS)).FontSize(11).TextColor(t.TextMuted)
-				ui.Text(c, fmt.Sprintf("%d B", a.debugResult.Size)).FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, fmt.Sprintf("%d ms", a.debugResult.DurationMS)).FontSize(fs(11)).TextColor(t.TextMuted)
+				ui.Text(c, fmt.Sprintf("%d B", a.debugResult.Size)).FontSize(fs(11)).TextColor(t.TextMuted)
 			}
 			ui.Spacer(c)
 			// 过滤输入框：对当前视图内容按行过滤；提示用户单行原文需切格式化。
@@ -122,7 +122,7 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 				}
 			}
 			if a.debugSending {
-				ui.Text(c, "发送中…").FontSize(11).TextColor(t.Accent)
+				ui.Text(c, "发送中…").FontSize(fs(11)).TextColor(t.Accent)
 			}
 		})
 		ui.Divider(c)
@@ -133,13 +133,13 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 				ui.Tabs(c, &a.respBodyMode, "原始", "格式化", "Hex")
 				if a.respBodyMode != 2 {
 					ui.Box(c).Width(1).Height(14).Background(t.Border.Mix(t.Surface, 0.2)).Margin(0, 0, 0, 4)
-					ui.Text(c, "JSONPath").FontSize(10).TextColor(t.TextMuted)
+					ui.Text(c, "JSONPath").FontSize(fs(10)).TextColor(t.TextMuted)
 					ui.TextInput(c, &a.respJSONPath).Placeholder("输入路径，右侧实时展示结果，原文本不变").Width(240)
 				} else {
-					ui.Text(c, "十六进制转储：偏移 | 字节(16/行) | ASCII；不可打印字节显示为 .").FontSize(10).TextColor(t.TextMuted)
+					ui.Text(c, "十六进制转储：偏移 | 字节(16/行) | ASCII；不可打印字节显示为 .").FontSize(fs(10)).TextColor(t.TextMuted)
 				}
 			} else {
-				ui.Text(c, "提示：切回 Body 可使用 原始 / 格式化 / Hex 与 JSONPath 分屏对照").FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, "提示：切回 Body 可使用 原始 / 格式化 / Hex 与 JSONPath 分屏对照").FontSize(fs(10)).TextColor(t.TextMuted)
 			}
 		})
 		// JSONPath 分屏需要独立的宽度测量，不能嵌在 Scroll 内部（否则左右栏宽度失衡）。
@@ -169,7 +169,7 @@ func (a *App) responseContent(c *ui.Context, t *ui.Theme) {
 	}
 	if a.debugView == 5 {
 		if a.debugResult == nil || !a.debugResult.OK {
-			ui.Text(c, "发送一次 HTTP 请求后查看分段耗时。").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "发送一次 HTTP 请求后查看分段耗时。").FontSize(fs(11)).TextColor(t.TextMuted)
 			return
 		}
 		a.debugTimingView(c, t, a.debugResult)
@@ -178,13 +178,13 @@ func (a *App) responseContent(c *ui.Context, t *ui.Theme) {
 	if a.debugSending || a.debugResult == nil {
 		ui.Column(c).Fill().Center().Gap(6).Children(func() {
 			ui.Icon(c, iconSend).Size(24, 24).TextColor(t.TextMuted)
-			ui.Text(c, "配置好请求后点击【发送】，响应将显示在这里。").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "配置好请求后点击【发送】，响应将显示在这里。").FontSize(fs(11)).TextColor(t.TextMuted)
 		})
 		return
 	}
 	res := a.debugResult
 	if !res.OK {
-		ui.Text(c, "错误: "+res.Err).FontSize(11).TextColor(t.Danger)
+		ui.Text(c, "错误: "+res.Err).FontSize(fs(11)).TextColor(t.Danger)
 		return
 	}
 	a.responseBodyView(c, t, res)
@@ -193,17 +193,17 @@ func (a *App) responseContent(c *ui.Context, t *ui.Theme) {
 // testResultView 测试结果视图：展示最近响应的断言摘要。
 func (a *App) testResultView(c *ui.Context, t *ui.Theme) {
 	if a.debugResult == nil {
-		ui.Text(c, "发送一次请求后查看测试结果。").FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, "发送一次请求后查看测试结果。").FontSize(fs(11)).TextColor(t.TextMuted)
 		return
 	}
 	res := a.debugResult
-	ui.Text(c, "测试结果").FontSize(12).Bold()
+	ui.Text(c, "测试结果").FontSize(fs(12)).Bold()
 	ui.Box(c).Height(6)
 	pass := res.OK && res.StatusCode > 0 && res.StatusCode < 400
 	if pass {
-		ui.Text(c, "✓ 状态断言通过：HTTP "+fmt.Sprintf("%d", res.StatusCode)).FontSize(11).TextColor(t.Success)
+		ui.Text(c, "✓ 状态断言通过：HTTP "+fmt.Sprintf("%d", res.StatusCode)).FontSize(fs(11)).TextColor(t.Success)
 	} else {
-		ui.Text(c, "✗ 状态断言未通过："+fmt.Sprintf("%d", res.StatusCode)).FontSize(11).TextColor(t.Danger)
+		ui.Text(c, "✗ 状态断言未通过："+fmt.Sprintf("%d", res.StatusCode)).FontSize(fs(11)).TextColor(t.Danger)
 	}
 	ui.Box(c).Height(6)
 	fieldHint(c, t, "断言规则在请求的「断言」标签配置；运行结果视图可查看完整断言明细。")
@@ -215,7 +215,7 @@ func (a *App) testResultView(c *ui.Context, t *ui.Theme) {
 func (a *App) codeSnippetView(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Gap(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "代码生成").FontSize(12).Bold()
+			ui.Text(c, "代码生成").FontSize(fs(12)).Bold()
 			langs := []string{"python", "go", "javascript", "curl"}
 			lang := a.snippetLang
 			if ui.Select(c, &lang, langs).Label("语言").Width(150).Changed() {
@@ -234,7 +234,7 @@ func (a *App) codeSnippetView(c *ui.Context, t *ui.Theme) {
 		fieldHint(c, t, "基于最近一次调试的请求（已解析 {{变量}}）生成；先发送一次即可得到对应代码。")
 		if a.debugResult == nil || len(a.debugResult.Snippets) == 0 {
 			ui.Column(c).Fill().Center().Gap(6).Children(func() {
-				ui.Text(c, "先点击【发送】，再切换到此标签查看生成的代码。").FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, "先点击【发送】，再切换到此标签查看生成的代码。").FontSize(fs(11)).TextColor(t.TextMuted)
 			})
 			return
 		}

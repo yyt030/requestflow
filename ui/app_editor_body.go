@@ -54,7 +54,7 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 		bt = "raw"
 	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "Body 类型").FontSize(11).Bold()
+		ui.Text(c, "Body 类型").FontSize(fs(11)).Bold()
 		if ui.Select(c, &bt, bodyTypes).Width(130).Changed() {
 			*bodyType = bt
 		}
@@ -64,7 +64,7 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 		// 内容来源：内联文本 / 从文件读取（form-data/urlencoded/graphql 是结构化字段，不参与）。
 		src := bodySourceLabel(*bodyFrom)
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "内容来源").FontSize(11).Bold()
+			ui.Text(c, "内容来源").FontSize(fs(11)).Bold()
 			if ui.Select(c, &src, bodySources).Width(120).Changed() {
 				*bodyFrom = bodySourceValue(src)
 			}
@@ -122,9 +122,9 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 		}
 	case "graphql":
 		fieldHint(c, t, "Query 填写 GraphQL 查询；Variables 为 JSON 对象（可留空 {}）。")
-		ui.Text(c, "Query").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "Query").FontSize(fs(10)).TextColor(t.TextMuted)
 		resizableTextArea(c, t, gqlQuery, height, "query { me { id } }", 40, 600)
-		ui.Text(c, "Variables (JSON)").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "Variables (JSON)").FontSize(fs(10)).TextColor(t.TextMuted)
 		resizableTextArea(c, t, gqlVars, gqlVarsHeight, "{}", 40, 600)
 	}
 }
@@ -139,7 +139,7 @@ func authEditor(c *ui.Context, t *ui.Theme, authType *string, token, user, pass 
 		at = "none"
 	}
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "认证方式").FontSize(11).Bold()
+		ui.Text(c, "认证方式").FontSize(fs(11)).Bold()
 		if ui.Select(c, &at, authTypes).Width(130).Changed() {
 			*authType = at
 		}

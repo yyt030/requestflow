@@ -15,17 +15,17 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 	ui.Row(c).Gap(10).Padding(10, 14).AlignItems(ui.Center).Children(func() {
 		// 品牌标识：橙色圆角块 + 名称。
 		ui.Box(c).Width(28).Height(28).Radius(7).Background(brandOrange).Center().Children(func() {
-			ui.Text(c, "R").FontSize(15).Bold().TextColor(ui.RGB(255, 255, 255))
+			ui.Text(c, "R").FontSize(fs(15)).Bold().TextColor(ui.RGB(255, 255, 255))
 		})
 		ui.Column(c).Gap(0).Children(func() {
-			ui.Text(c, "RequestFlow").FontSize(14).Bold()
-			ui.Text(c, "request流程自动化").FontSize(9).TextColor(t.TextMuted)
+			ui.Text(c, "RequestFlow").FontSize(fs(14)).Bold()
+			ui.Text(c, "request流程自动化").FontSize(fs(9)).TextColor(t.TextMuted)
 		})
 		toolbarDivider(c, t)
 		a.workspaceEnvControls(c, t)
 		toolbarDivider(c, t)
 		// 当前场景名。
-		ui.Text(c, a.scenario.Name).FontSize(12).Bold().SingleLine()
+		ui.Text(c, a.scenario.Name).FontSize(fs(12)).Bold().SingleLine()
 		ui.Spacer(c)
 
 		// ── 全局搜索：过滤左侧导航列表 ──
@@ -58,7 +58,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			importBtn.Children(func() {
 				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 					ui.Icon(c, iconImport).Size(15, 15).TextColor(t.Text)
-					ui.Text(c, "导入").FontSize(12).SingleLine()
+					ui.Text(c, "导入").FontSize(fs(12)).SingleLine()
 					ui.Icon(c, iconChevronDown).Size(11, 11).TextColor(t.TextMuted)
 				})
 			})
@@ -119,7 +119,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			runBtn.Children(func() {
 				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 					ui.Icon(c, iconPlay).Size(15, 15).TextColor(t.AccentText)
-					ui.Text(c, "运行").FontSize(12).Bold().TextColor(t.AccentText).SingleLine()
+					ui.Text(c, "运行").FontSize(fs(12)).Bold().TextColor(t.AccentText).SingleLine()
 				})
 			})
 			if runBtn.Clicked() {
@@ -233,17 +233,18 @@ func (a *App) openImport(mode string) {
 
 // showAbout 弹出"关于"对话框展示完整版本信息。
 // Dialog.Message 会阻塞，因此放到独立 goroutine 中调用。
-
-// showAbout 弹出"关于"对话框展示完整版本信息。
-// Dialog.Message 会阻塞，因此放到独立 goroutine 中调用。
 func (a *App) showAbout() {
 	go func() {
 		detail := version.Detail()
-		if p := logger.Path(); p != "" {
-			detail += "\n\n日志文件:\n" + p
-		}
-		if err := logger.Err(); err != nil {
-			detail += "\n\n⚠ 日志未启用:\n" + err.Error()
+		switch {
+		case logger.Enabled():
+			if p := logger.Path(); p != "" {
+				detail += "\n\n日志文件:\n" + p
+			}
+		case logger.Err() != nil:
+			detail += "\n\n⚠ 日志未启用:\n" + logger.Err().Error()
+		default:
+			detail += "\n\n文件日志：未开启（默认不生成日志文件；加 -log 或 -logdir 开启）"
 		}
 		_, _ = mygo.Dialog.Message(mygo.MessageOptions{
 			Parent:  a.win,

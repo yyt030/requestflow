@@ -5,8 +5,22 @@ import (
 	"strings"
 )
 
+// maxEvalDepth 表达式递归求值的安全深度上限。正常的业务表达式嵌套远小于此值；
+// 超过时安全截断返回 nil，避免超深嵌套（如 len(len(len(...))) 数千层）耗尽栈。
+const maxEvalDepth = 200
+
 // Eval 求值一个表达式：支持字面量、变量路径、内置函数、比较运算与逻辑组合(&& ||)。
+// 公开入口以深度 0 开始；内部递归统一走 evalDepth，逐层递增深度做保护。
 func (c *Context) Eval(expr string) interface{} {
+	return c.evalDepth(expr, 0)
+}
+
+// evalDepth 带递归深度保护的求值实现。depth 通过参数传递而非共享字段，
+// 保持 Context 的并发安全；每次递归调用都传 depth+1。
+func (c *Context) evalDepth(expr string, depth int) interface{} {
+	if depth > maxEvalDepth {
+		return nil
+	}
 	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		return ""
@@ -20,7 +34,7 @@ func (c *Context) Eval(expr string) interface{} {
 	// 短路求值：|| 任一为真即真；&& 任一为假即假。
 	if parts := splitOutside(expr, "||"); len(parts) > 1 {
 		for _, p := range parts {
-			if truthy(c.Eval(p)) {
+			if truthy(c.evalDepth(p, depth+1)) {
 				return true
 			}
 		}
@@ -28,17 +42,17 @@ func (c *Context) Eval(expr string) interface{} {
 	}
 	if parts := splitOutside(expr, "&&"); len(parts) > 1 {
 		for _, p := range parts {
-			if !truthy(c.Eval(p)) {
+			if !truthy(c.evalDepth(p, depth+1)) {
 				return false
 			}
 		}
 		return true
 	}
 
-	if v, ok := c.evalCompare(expr); ok {
+	if v, ok := c.evalCompare(expr, depth); ok {
 		return v
 	}
-	if v, ok := c.evalFunc(expr); ok {
+	if v, ok := c.evalFunc(expr, depth); ok {
 		return v
 	}
 	if v, ok := c.evalLiteral(expr); ok {
@@ -116,13 +130,13 @@ func truthy(v interface{}) bool {
 
 var compareRE = regexp.MustCompile(`^(.*?)\s*(==|!=|>=|<=|>|<)\s*(.*)$`)
 
-func (c *Context) evalCompare(expr string) (interface{}, bool) {
+func (c *Context) evalCompare(expr string, depth int) (interface{}, bool) {
 	m := compareRE.FindStringSubmatch(expr)
 	if m == nil {
 		return nil, false
 	}
-	left := c.Eval(strings.TrimSpace(m[1]))
-	right := c.Eval(strings.TrimSpace(m[3]))
+	left := c.evalDepth(strings.TrimSpace(m[1]), depth+1)
+	right := c.evalDepth(strings.TrimSpace(m[3]), depth+1)
 	op := m[2]
 	lf, lok := toFloat(left)
 	rf, rok := toFloat(right)

@@ -1,7 +1,8 @@
-// Package logger 提供 RequestFlow 的默认运行日志：无论 GUI 还是无界面模式，
-// 日常运行都会把关键事件追加写入可执行文件同目录的 requestflow.log，
-// 便于绿色部署与事后排查。日志位置是显式的——只写 exe 同目录（或 -logdir 指定），
-// 不降级到用户配置目录；若写入失败会明确报错，而非静默更换位置。
+// Package logger 提供 RequestFlow 的可选文件日志。默认不生成任何日志文件，
+// 避免绿色部署时在程序目录留下垃圾文件；仅在显式开启（-log 写 exe 同目录，
+// 或 -logdir 写指定目录）时才落盘。运行日志始终实时显示在界面状态栏，
+// 文件日志只是可选的持久化副本。写入失败会通过 Err() 与 stderr 明确提示，
+// 不静默更换位置。
 package logger
 
 import (
@@ -17,16 +18,29 @@ var (
 	mu      sync.Mutex
 	file    *os.File
 	logPath string
-	enabled = true
+	// 默认关闭：即便某条新入口在 Init 之前误调 Printf，也不会落盘。
+	// 只有 Init(enable=true) 或指定 dir 才打开日志文件。
+	enabled = false
 	lastErr error
 )
 
-// Init 初始化日志。dir 非空时写入该目录，否则写可执行文件同目录（绿色部署）。
-// 只使用显式指定的位置，不会降级到用户配置目录；写入失败会记录错误并通过
-// stderr 明确提示，同时 Err() 可供界面展示。初始化失败不致命，GUI/CLI 仍可运行。
-func Init(dir string) {
+// Init 初始化文件日志。默认（enabled=false 且 dir=""）不生成任何日志文件：
+// 不创建目录、不创建文件，状态栏内存日志照常工作，也不产生 Err()。
+// 只有显式开启（enabled=true 或指定 dir）才落盘；dir 为空时写 exe 同目录，
+// 否则写指定目录。写入失败会记录错误并通过 stderr 明确提示，Err() 可供界面展示。
+// 初始化失败不致命，GUI/CLI 仍可运行。
+func Init(enable bool, dir string) {
 	mu.Lock()
 	defer mu.Unlock()
+
+	// 默认关闭：不创建任何目录/文件，不把「未启用」误报为错误。
+	if !enable && dir == "" {
+		file = nil
+		logPath = ""
+		lastErr = nil
+		enabled = false
+		return
+	}
 
 	target := dir
 	if target == "" {
@@ -67,6 +81,14 @@ func defaultDir() string {
 		}
 	}
 	return "."
+}
+
+// Enabled 返回文件日志是否处于启用状态。默认未启用，界面据此提示用户
+// 可通过 -log / -logdir 开启落盘。
+func Enabled() bool {
+	mu.Lock()
+	defer mu.Unlock()
+	return enabled && file != nil
 }
 
 // Err 返回日志初始化/写入的最后一个错误，未出错时为 nil。

@@ -18,14 +18,14 @@ func (a *App) branchTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab st
 	case "条件":
 		a.branchCondView(c, t, br)
 	case "高级":
-		ui.Text(c, "直接写条件表达式").FontSize(12).Bold()
+		ui.Text(c, "直接写条件表达式").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "留空则用「条件」标签里的结构化条件；非空时以本表达式为准。表达式为真走 then，为假走 else。")
 		ui.TextInput(c, &br.When).Placeholder("{{amount}} > 0  或  {{len(rows)}} == 0")
 	case "then":
-		ui.Text(c, "条件成立 → then").FontSize(12).Bold().TextColor(t.Accent)
+		ui.Text(c, "条件成立 → then").FontSize(fs(12)).Bold().TextColor(t.Accent)
 		a.editorBranchChildren(c, t, step, &br.Then, "then")
 	case "else":
-		ui.Text(c, "条件不成立 → else").FontSize(12).Bold().TextColor(t.TextMuted)
+		ui.Text(c, "条件不成立 → else").FontSize(fs(12)).Bold().TextColor(t.TextMuted)
 		a.editorBranchChildren(c, t, step, &br.Else, "else")
 	}
 }
@@ -33,14 +33,14 @@ func (a *App) branchTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab st
 func (a *App) branchCondView(c *ui.Context, t *ui.Theme, br *model.Branch) {
 	fieldHint(c, t, "根据变量条件决定走 then 还是 else：例如 amount 大于 0 请求页面1，否则请求页面2。")
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "条件组合").FontSize(12).Bold()
+		ui.Text(c, "条件组合").FontSize(fs(12)).Bold()
 		ui.Spacer(c)
 		logics := []string{"and", "or"}
 		if br.Logic == "" {
 			br.Logic = "and"
 		}
 		ui.Select(c, &br.Logic, logics).Width(80)
-		ui.Text(c, map[string]string{"and": "全部满足", "or": "任一满足"}[br.Logic]).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, map[string]string{"and": "全部满足", "or": "任一满足"}[br.Logic]).FontSize(fs(10)).TextColor(t.TextMuted)
 	})
 
 	ops := []string{"大于", "大于等于", "小于", "小于等于", "等于", "不等于", "包含", "不包含", "存在", "为空", "为真"}
@@ -50,7 +50,7 @@ func (a *App) branchCondView(c *ui.Context, t *ui.Theme, br *model.Branch) {
 		idx := i
 		ui.Column(c.Key(fmt.Sprintf("cond-%d", idx))).Padding(8).Gap(5).Background(t.Surface).Radius(8).Children(func() {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, fmt.Sprintf("条件 %d", idx+1)).FontSize(10).TextColor(t.TextMuted).Width(48)
+				ui.Text(c, fmt.Sprintf("条件 %d", idx+1)).FontSize(fs(10)).TextColor(t.TextMuted).Width(48)
 				ui.Spacer(c)
 				if ui.Button(c.Key("del"), "移除").Clicked() {
 					removeIdx = idx
@@ -89,7 +89,7 @@ func (a *App) switchTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab st
 	case "分支":
 		a.switchCasesView(c, t, step, sw)
 	case "默认":
-		ui.Text(c, "default（都不命中时执行）").FontSize(12).Bold().TextColor(t.TextMuted)
+		ui.Text(c, "default（都不命中时执行）").FontSize(fs(12)).Bold().TextColor(t.TextMuted)
 		a.editorBranchChildren(c, t, step, &sw.Default, "swdefault")
 	}
 }
@@ -103,7 +103,7 @@ func (a *App) switchCasesView(c *ui.Context, t *ui.Theme, step *model.Step, sw *
 		idx := i
 		ui.Column(c.Key(fmt.Sprintf("switch-case-%d", idx))).Padding(10).Gap(6).Background(t.Surface).Radius(8).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, fmt.Sprintf("case %d", idx+1)).FontSize(11).Bold().TextColor(t.Accent)
+				ui.Text(c, fmt.Sprintf("case %d", idx+1)).FontSize(fs(11)).Bold().TextColor(t.Accent)
 				ui.TextInput(c, &cs.Name).Placeholder("分支名称（可选）").Grow(1)
 				if ui.Button(c.Key("up"), "↑").Width(28).Disabled(idx == 0).Clicked() {
 					sw.Cases[idx], sw.Cases[idx-1] = sw.Cases[idx-1], sw.Cases[idx]
@@ -120,7 +120,7 @@ func (a *App) switchCasesView(c *ui.Context, t *ui.Theme, step *model.Step, sw *
 					cs.Logic = "and"
 				}
 				ui.Select(c, &cs.Logic, []string{"and", "or"}).Width(80)
-				ui.Text(c, map[string]string{"and": "全部满足", "or": "任一满足"}[cs.Logic]).FontSize(10).TextColor(t.TextMuted)
+				ui.Text(c, map[string]string{"and": "全部满足", "or": "任一满足"}[cs.Logic]).FontSize(fs(10)).TextColor(t.TextMuted)
 			})
 			for j := range cs.Conditions {
 				cond := &cs.Conditions[j]
@@ -138,9 +138,9 @@ func (a *App) switchCasesView(c *ui.Context, t *ui.Theme, step *model.Step, sw *
 			if ui.Button(c.Key("addcond"), "+ 条件").Clicked() {
 				cs.Conditions = append(cs.Conditions, model.Condition{Op: "等于"})
 			}
-			ui.Text(c, "高级表达式（留空则用上方条件）").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "高级表达式（留空则用上方条件）").FontSize(fs(10)).TextColor(t.TextMuted)
 			ui.TextInput(c, &cs.When).Placeholder("{{status}} == 200")
-			ui.Text(c, "命中后执行").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "命中后执行").FontSize(fs(10)).TextColor(t.TextMuted)
 			a.editorBranchChildren(c, t, step, &cs.Steps, fmt.Sprintf("sw%d", idx))
 		})
 	}

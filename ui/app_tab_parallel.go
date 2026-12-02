@@ -41,7 +41,7 @@ func (a *App) parallelMergeCfgView(c *ui.Context, t *ui.Theme, p *model.Parallel
 		"object": "object：以任务名为 key 组成对象",
 		"table":  "table：各任务产物（数组）展开合并成一张表，可直接导出",
 		"concat": "concat：各任务产物转为文本后拼接",
-	}[defaultModeStr(p.Mode)]).FontSize(10).TextColor(t.TextMuted)
+	}[defaultModeStr(p.Mode)]).FontSize(fs(10)).TextColor(t.TextMuted)
 	if defaultModeStr(p.Mode) == "concat" {
 		ui.TextInput(c, &p.Separator).Label("分隔符")
 	}
@@ -56,7 +56,7 @@ func (a *App) parallelTasksView(c *ui.Context, t *ui.Theme, step *model.Step, p 
 		idx := i
 		ui.Column(c.Key(fmt.Sprintf("parallel-task-%d", idx))).Padding(10).Gap(6).Background(t.Surface).Radius(8).Children(func() {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, fmt.Sprintf("任务 %d", idx+1)).FontSize(11).Bold().TextColor(t.Accent)
+				ui.Text(c, fmt.Sprintf("任务 %d", idx+1)).FontSize(fs(11)).Bold().TextColor(t.Accent)
 				ui.TextInput(c, &task.Name).Placeholder("任务名（object 模式作为 key）").Grow(1)
 				if ui.Button(c.Key("del"), "移除").Clicked() {
 					removeIdx = idx
@@ -66,7 +66,7 @@ func (a *App) parallelTasksView(c *ui.Context, t *ui.Theme, step *model.Step, p 
 				ui.TextInput(c, &task.Var).Placeholder("产物变量名（如 rows）").Grow(1)
 				ui.TextInput(c, &task.Value).Placeholder("或直接产出常量文本").Grow(1)
 			})
-			ui.Text(c, "子任务步骤（在独立变量沙箱中并行执行）").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "子任务步骤（在独立变量沙箱中并行执行）").FontSize(fs(10)).TextColor(t.TextMuted)
 			a.editorBranchChildren(c, t, step, &task.Steps, fmt.Sprintf("pt%d", idx))
 		})
 	}
@@ -94,13 +94,13 @@ func (a *App) mergeTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab str
 
 func (a *App) mergeGateView(c *ui.Context, t *ui.Theme, m *model.Merge) {
 	fieldHint(c, t, "扇入(门控)：等待上游并行任务全部完成后检查条件；条件不成立则中止整个场景。")
-	ui.Text(c, "门控表达式（支持 && || 与比较；留空默认 task.allSuccess）").FontSize(11).Bold()
+	ui.Text(c, "门控表达式（支持 && || 与比较；留空默认 task.allSuccess）").FontSize(fs(11)).Bold()
 	ui.TextArea(c, &m.When).Placeholder(`task.allSuccess && task.订单查询.output > 0`).Height(90)
 	fieldHint(c, t, "判定：表达式求值为真→放行后续步骤；为假→报错中止场景。任一并行任务失败且需门控时，请勿在【扇出】步骤勾选 failFast，让失败进入状态表由本步骤裁决。")
 }
 
 func (a *App) mergeRefsView(c *ui.Context, t *ui.Theme, m *model.Merge) {
-	ui.Text(c, "可引用变量（点击追加到表达式末尾）").FontSize(11).Bold()
+	ui.Text(c, "可引用变量（点击追加到表达式末尾）").FontSize(fs(11)).Bold()
 	refs := []struct{ label, token string }{
 		{"全部成功", "task.allSuccess"},
 		{"成功数", "task.success"},

@@ -22,7 +22,7 @@ func (a *App) editorProcess(c *ui.Context, t *ui.Theme, step *model.Step) {
 		if ui.Select(c, &op, ops).Label("处理操作").Width(180).Changed() {
 			step.Op = op
 		}
-		ui.Text(c, procOpLabel(op)).FontSize(11).Bold().TextColor(t.Accent)
+		ui.Text(c, procOpLabel(op)).FontSize(fs(11)).Bold().TextColor(t.Accent)
 	})
 	// 变量速览：列出当前可用变量及试算值，用户一眼知道「来源变量 from」填什么。
 	a.processVarOverview(c, t, step)

@@ -11,7 +11,7 @@ import (
 
 var funcRE = regexp.MustCompile(`^([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*)\)$`)
 
-func (c *Context) evalFunc(expr string) (interface{}, bool) {
+func (c *Context) evalFunc(expr string, depth int) (interface{}, bool) {
 	m := funcRE.FindStringSubmatch(expr)
 	if m == nil {
 		return nil, false
@@ -24,7 +24,7 @@ func (c *Context) evalFunc(expr string) (interface{}, bool) {
 	}
 	evalArg := func(i int) interface{} {
 		if i < len(args) {
-			return c.Eval(strings.TrimSpace(args[i]))
+			return c.evalDepth(strings.TrimSpace(args[i]), depth+1)
 		}
 		return nil
 	}

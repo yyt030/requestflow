@@ -42,7 +42,7 @@ func (a *App) workspaceEnvControls(c *ui.Context, t *ui.Theme) {
 	envBtn.Children(func() {
 		ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, iconEnv).Size(15, 15).TextColor(t.Text)
-			ui.Text(c, truncateRunes(envName, 12)).FontSize(12).SingleLine()
+			ui.Text(c, truncateRunes(envName, 12)).FontSize(fs(12)).SingleLine()
 			ui.Icon(c, iconChevronDown).Size(11, 11).TextColor(t.TextMuted)
 		})
 	})

@@ -18,7 +18,7 @@ func defaultModeStr(mode string) string {
 
 func (a *App) editorScript(c *ui.Context, t *ui.Theme, step *model.Step) {
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "自定义脚本").FontSize(12).Bold()
+		ui.Text(c, "自定义脚本").FontSize(fs(12)).Bold()
 		langs := []string{"js", "python"}
 		lang := step.ScriptLang
 		if lang == "" {
@@ -48,14 +48,14 @@ func (a *App) editorScript(c *ui.Context, t *ui.Theme, step *model.Step) {
 			}
 		}
 		if a.scriptFmtMsg != "" {
-			ui.Text(c, a.scriptFmtMsg).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, a.scriptFmtMsg).FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 	})
 	resizableTextArea(c, t, &step.Code, &a.scriptCodeHeight, "vars.result = 'ok';", 80, 800)
 }
 
 func (a *App) editorAssert(c *ui.Context, t *ui.Theme, step *model.Step) {
-	ui.Text(c, "独立断言（针对最近一次响应）").FontSize(12).Bold()
+	ui.Text(c, "独立断言（针对最近一次响应）").FontSize(fs(12)).Bold()
 	a.editorAssertList(c, t, step)
 }
 

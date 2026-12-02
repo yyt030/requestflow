@@ -9,7 +9,7 @@ import (
 
 func TestLogWritesToFile(t *testing.T) {
 	dir := t.TempDir()
-	Init(dir)
+	Init(true, dir)
 	defer Close()
 
 	if got := Path(); got == "" {
@@ -56,7 +56,7 @@ func TestInitFailureIsExplicit(t *testing.T) {
 	}
 	badDir := filepath.Join(blocked, "sub") // 父级是文件，MkdirAll 必失败
 
-	Init(badDir)
+	Init(true, badDir)
 	defer Close()
 
 	if err := Err(); err == nil {
@@ -71,12 +71,80 @@ func TestInitFailureIsExplicit(t *testing.T) {
 	}
 }
 
+// TestInitDisabledByDefault 验证默认不生成任何日志文件，也不误报错误。
+func TestInitDisabledByDefault(t *testing.T) {
+	dir := t.TempDir()
+
+	Init(false, "")
+	defer Close()
+
+	if Enabled() {
+		t.Fatal("默认不应启用文件日志")
+	}
+	if got := Path(); got != "" {
+		t.Fatalf("默认 Path() 应为空, got %q", got)
+	}
+	if err := Err(); err != nil {
+		t.Fatalf("默认未启用不应产生错误, got %v", err)
+	}
+
+	Printf("should not be written")
+	Error("nor this")
+	Flush()
+
+	// exe 同目录与临时目录都不应出现 requestflow.log。
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{
+		filepath.Join(filepath.Dir(exe), "requestflow.log"),
+		filepath.Join(dir, "requestflow.log"),
+	} {
+		if _, err := os.Stat(p); err == nil {
+			t.Fatalf("默认不应生成日志文件, 但存在: %s", p)
+		}
+	}
+}
+
+// TestInitEnableWithoutDirUsesExeDir 显式 -log 开启、未指定目录时写 exe 同目录。
+func TestInitEnableWithoutDirUsesExeDir(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	logFile := filepath.Join(filepath.Dir(exe), "requestflow.log")
+	// 避免污染测试二进制目录：若已存在则记录其状态，结束后恢复。
+	preExist := false
+	if _, err := os.Stat(logFile); err == nil {
+		preExist = true
+	}
+	Init(true, "")
+	if !Enabled() {
+		t.Fatal("显式开启后 Enabled() 应为 true")
+	}
+	if got := Path(); got != logFile {
+		t.Fatalf("显式开启应写 exe 同目录 %q, got %q", logFile, got)
+	}
+	Printf("enabled without dir")
+	Flush()
+	Close()
+
+	data, err := os.ReadFile(logFile)
+	if err != nil || !strings.Contains(string(data), "enabled without dir") {
+		t.Fatalf("日志文件未正确写入: %v", err)
+	}
+	if !preExist {
+		_ = os.Remove(logFile)
+	}
+}
+
 func TestAppendAcrossSessions(t *testing.T) {
 	dir := t.TempDir()
-	Init(dir)
+	Init(true, dir)
 	Printf("first")
 	Close()
-	Init(dir)
+	Init(true, dir)
 	defer Close()
 	Printf("second")
 	Flush()

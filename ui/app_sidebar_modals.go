@@ -9,7 +9,7 @@ import (
 // nameEditModal 场景名重命名弹窗。
 func (a *App) nameEditModal(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Width(420).Padding(20).Gap(12).Background(t.Surface).Radius(12).Children(func() {
-		ui.Text(c, "重命名场景").FontSize(16).Bold()
+		ui.Text(c, "重命名场景").FontSize(fs(16)).Bold()
 		ui.TextInput(c, &a.nameEditBuf).Placeholder("场景名称").Label("名称")
 		ui.Row(c).Gap(8).Children(func() {
 			ui.Spacer(c)
@@ -30,13 +30,13 @@ func (a *App) nameEditModal(c *ui.Context, t *ui.Theme) {
 func (a *App) envEditModal(c *ui.Context, t *ui.Theme) {
 	envs := a.scenario.EnvNames()
 	ui.Column(c).Width(460).Padding(20).Gap(10).Background(t.Surface).Radius(12).Children(func() {
-		ui.Text(c, "环境管理").FontSize(16).Bold()
+		ui.Text(c, "环境管理").FontSize(fs(16)).Bold()
 		ui.Text(c, "当前环境变量覆盖同名全局变量；运行时优先级：环境变量 > 全局变量。").
-			FontSize(10).TextColor(t.TextMuted)
+			FontSize(fs(10)).TextColor(t.TextMuted)
 		ui.Divider(c)
 		// 已有环境列表：点击即切换到该环境。
 		if len(envs) == 0 {
-			ui.Text(c, "（暂无环境）").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "（暂无环境）").FontSize(fs(11)).TextColor(t.TextMuted)
 		}
 		for _, name := range envs {
 			nm := name
@@ -93,9 +93,9 @@ func (a *App) varEditModal(c *ui.Context, t *ui.Theme) {
 		title = "编辑变量：" + a.varEditOrigKey
 	}
 	ui.Column(c).Width(460).Padding(20).Gap(10).Background(t.Surface).Radius(12).Children(func() {
-		ui.Text(c, title).FontSize(16).Bold()
+		ui.Text(c, title).FontSize(fs(16)).Bold()
 		if a.varEditTarget != "global" {
-			ui.Text(c, "环境："+a.varEditTarget).FontSize(10).TextColor(t.Accent)
+			ui.Text(c, "环境："+a.varEditTarget).FontSize(fs(10)).TextColor(t.Accent)
 		}
 		ui.TextInput(c, &a.varEditKey).Placeholder("变量名（key）").Label("变量名")
 		ui.TextArea(c, &a.varEditValue).Placeholder("变量值（value）").Height(90)

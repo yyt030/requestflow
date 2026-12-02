@@ -71,6 +71,9 @@ func Run() {
 }
 
 func (a *App) view(c *ui.Context) {
+	// 帧首执行上一帧右键菜单记录的剪贴板操作（ContextMenu 的 Chosen 在菜单关闭后报告，
+	// 此时不在树遍历中，改模型安全）。
+	a.flushClipPending()
 	t := c.Theme()
 	ui.Column(c).Fill().Children(func() {
 		a.toolbar(c, t)
@@ -105,8 +108,8 @@ func (a *App) templateWizard(c *ui.Context, t *ui.Theme) {
 		a.templateIndex = 0
 	}
 	ui.Column(c).Width(560).Padding(20).Gap(10).Background(t.Surface).Radius(12).Children(func() {
-		ui.Text(c, "新建场景").FontSize(18).Bold()
-		ui.Text(c, "选择模板快速开始，之后可自由修改步骤与参数。").FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, "新建场景").FontSize(fs(18)).Bold()
+		ui.Text(c, "选择模板快速开始，之后可自由修改步骤与参数。").FontSize(fs(11)).TextColor(t.TextMuted)
 		ui.Divider(c)
 		ui.Scroll(c).Height(320).Gap(6).Children(func() {
 			for i, tpl := range templates {
@@ -121,13 +124,13 @@ func (a *App) templateWizard(c *ui.Context, t *ui.Theme) {
 				}
 				row.Children(func() {
 					ui.Column(c).Gap(3).Children(func() {
-						ui.Text(c, tpl.Name).FontSize(13).Bold().TextColor(func() ui.Color {
+						ui.Text(c, tpl.Name).FontSize(fs(13)).Bold().TextColor(func() ui.Color {
 							if selected {
 								return t.Accent
 							}
 							return t.Text
 						}())
-						ui.Text(c, tpl.Desc).FontSize(10).TextColor(t.TextMuted)
+						ui.Text(c, tpl.Desc).FontSize(fs(10)).TextColor(t.TextMuted)
 					})
 				})
 				if row.Clicked() {

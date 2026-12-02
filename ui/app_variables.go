@@ -132,7 +132,7 @@ func toAnyMap(v interface{}) (map[string]interface{}, bool) {
 func (a *App) variablesView(c *ui.Context, t *ui.Theme) {
 	if a.lastResult == nil {
 		ui.Scroll(c).Grow(1).Padding(0, 12, 8, 12).Children(func() {
-			ui.Text(c, "运行后在此查看全部变量（含步骤间传递的数据）").FontSize(11).TextColor(t.TextMuted)
+			ui.Text(c, "运行后在此查看全部变量（含步骤间传递的数据）").FontSize(fs(11)).TextColor(t.TextMuted)
 		})
 		return
 	}
@@ -145,9 +145,9 @@ func (a *App) variablesView(c *ui.Context, t *ui.Theme) {
 	ui.Scroll(c).Grow(1).Padding(0, 12, 8, 12).Gap(2).Children(func() {
 		// 表头
 		ui.Row(c).Gap(8).Padding(2, 6).Children(func() {
-			ui.Text(c, "变量名").FontSize(10).Bold().TextColor(t.TextMuted).Width(180)
-			ui.Text(c, "类型/数量").FontSize(10).Bold().TextColor(t.TextMuted).Width(90)
-			ui.Text(c, "值").FontSize(10).Bold().TextColor(t.TextMuted).Grow(1)
+			ui.Text(c, "变量名").FontSize(fs(10)).Bold().TextColor(t.TextMuted).Width(180)
+			ui.Text(c, "类型/数量").FontSize(fs(10)).Bold().TextColor(t.TextMuted).Width(90)
+			ui.Text(c, "值").FontSize(fs(10)).Bold().TextColor(t.TextMuted).Grow(1)
 		})
 		ui.Divider(c)
 		for _, k := range keys {
@@ -158,9 +158,9 @@ func (a *App) variablesView(c *ui.Context, t *ui.Theme) {
 			if len(elements) == 0 || len(elements) == 1 && kind == "文本" {
 				// 标量：一行展示完整值
 				ui.Row(c.Key(k)).Gap(8).Padding(2, 6).Children(func() {
-					ui.Text(c, k).FontSize(11).Bold().Width(180)
-					ui.Text(c, kind).FontSize(10).TextColor(t.TextMuted).Width(90)
-					ui.Text(c, cell).FontSize(11).TextColor(t.TextMuted).Grow(1)
+					ui.Text(c, k).FontSize(fs(11)).Bold().Width(180)
+					ui.Text(c, kind).FontSize(fs(10)).TextColor(t.TextMuted).Width(90)
+					ui.Text(c, cell).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1)
 				})
 				continue
 			}
@@ -175,15 +175,15 @@ func (a *App) variablesView(c *ui.Context, t *ui.Theme) {
 				if ui.Button(c, arrow+key).Width(180).Clicked() {
 					a.varExpanded[key] = !open
 				}
-				ui.Text(c, fmt.Sprintf("%s · %d", kind, n)).FontSize(10).TextColor(t.Accent).Width(90)
-				ui.Text(c, cell).FontSize(11).TextColor(t.TextMuted).Grow(1).SingleLine()
+				ui.Text(c, fmt.Sprintf("%s · %d", kind, n)).FontSize(fs(10)).TextColor(t.Accent).Width(90)
+				ui.Text(c, cell).FontSize(fs(11)).TextColor(t.TextMuted).Grow(1).SingleLine()
 			})
 			if open {
 				ui.Column(c.Key(k+"-items")).Padding(0, 0, 4, 28).Gap(1).Children(func() {
 					for _, el := range elements {
 						ui.Row(c).Gap(8).Padding(1, 4).Children(func() {
-							ui.Text(c, el[0]).FontSize(10).TextColor(t.Accent).Width(120)
-							ui.Text(c, el[1]).FontSize(10).SingleLine().Grow(1)
+							ui.Text(c, el[0]).FontSize(fs(10)).TextColor(t.Accent).Width(120)
+							ui.Text(c, el[1]).FontSize(fs(10)).SingleLine().Grow(1)
 						})
 					}
 				})

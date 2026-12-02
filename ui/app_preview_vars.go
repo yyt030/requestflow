@@ -79,10 +79,10 @@ func (a *App) processVarOverview(c *ui.Context, t *ui.Theme, step *model.Step) {
 	entries := a.previewVarEntries(step)
 	ui.Column(c).Gap(5).Padding(10).Background(t.Surface).Radius(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "可用变量").FontSize(12).Bold().TextColor(t.Accent)
-			ui.Text(c, "当前值 · 直接作为「来源变量」填写").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "可用变量").FontSize(fs(12)).Bold().TextColor(t.Accent)
+			ui.Text(c, "当前值 · 直接作为「来源变量」填写").FontSize(fs(10)).TextColor(t.TextMuted)
 			ui.Spacer(c)
-			ui.Text(c, fmt.Sprintf("共 %d 个", len(entries))).FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, fmt.Sprintf("共 %d 个", len(entries))).FontSize(fs(10)).TextColor(t.TextMuted)
 		})
 		if len(entries) == 0 {
 			fieldHint(c, t, "暂无可用变量。可先在【接口调试】载入示例响应或配置场景变量。")
@@ -91,9 +91,9 @@ func (a *App) processVarOverview(c *ui.Context, t *ui.Theme, step *model.Step) {
 		for _, e := range entries {
 			entry := e
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, entry.Name).FontSize(11).Bold().Width(96)
+				ui.Text(c, entry.Name).FontSize(fs(11)).Bold().Width(96)
 				ui.Column(c).Selectable().Grow(1).Children(func() {
-					ui.Text(c, truncatePreview(entry.Value, 72)).FontSize(10).TextColor(t.TextMuted)
+					ui.Text(c, truncatePreview(entry.Value, 72)).FontSize(fs(10)).TextColor(t.TextMuted)
 				})
 				ui.Badge(c, entry.Origin).TextColor(originColor(t, entry.Origin))
 			})

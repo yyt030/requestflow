@@ -14,8 +14,8 @@ func (a *App) historyTreeFolder(c *ui.Context, t *ui.Theme) {
 	open := a.treeFlag(a.treeTopExpanded, "history", false)
 	key := "tree-top-history"
 	a.treeFolderRow(c, t, key, &open, iconFolder, brandOrange, func() {
-		ui.Text(c, "History").FontSize(11).Bold()
-		ui.Text(c, fmt.Sprintf("(%d)", len(a.historyList))).FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, "History").FontSize(fs(11)).Bold()
+		ui.Text(c, fmt.Sprintf("(%d)", len(a.historyList))).FontSize(fs(10)).TextColor(t.TextMuted)
 	}, func() {
 		if treeTextButton(c, t, key+"-refresh", "↻", "刷新历史", t.TextMuted, 20).Clicked() {
 			a.openHistory()
@@ -26,7 +26,7 @@ func (a *App) historyTreeFolder(c *ui.Context, t *ui.Theme) {
 		return
 	}
 	if len(a.historyList) == 0 {
-		ui.Text(c, "  暂无历史，发送一次请求后自动记录").FontSize(10).TextColor(t.TextMuted).Padding(4)
+		ui.Text(c, "  暂无历史，发送一次请求后自动记录").FontSize(fs(10)).TextColor(t.TextMuted).Padding(4)
 		return
 	}
 	for i, e := range a.historyList {
@@ -40,7 +40,7 @@ func (a *App) historyTreeFolder(c *ui.Context, t *ui.Theme) {
 					btn.Background(t.SurfaceHover)
 				}
 				btn.Children(func() {
-					ui.Text(c, ent.Method+" "+previewURL(ent.URL)).FontSize(10).SingleLine()
+					ui.Text(c, ent.Method+" "+previewURL(ent.URL)).FontSize(fs(10)).SingleLine()
 				})
 				if btn.Clicked() {
 					a.loadHistoryToDebug(ent)

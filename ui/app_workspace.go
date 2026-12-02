@@ -32,8 +32,8 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 		if a.workspace.dir != "" {
 			label = "工作区: " + filepath.Base(a.workspace.dir)
 		}
-		ui.Text(c, label).FontSize(11).Bold().SingleLine()
-		ui.Text(c, "("+itoa(len(a.workspace.files))+")").FontSize(10).TextColor(t.TextMuted)
+		ui.Text(c, label).FontSize(fs(11)).Bold().SingleLine()
+		ui.Text(c, "("+itoa(len(a.workspace.files))+")").FontSize(fs(10)).TextColor(t.TextMuted)
 	}, func() {
 		if treeTextButton(c, t, "ws-open", "⋯", "打开工作区目录", t.TextMuted, 22).Clicked() {
 			a.openWorkspace()
@@ -44,7 +44,7 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 	}
 	if a.workspace.dir == "" {
 		treeLine(c, "ws-empty", nil, nil, func() {
-			ui.Text(c, "未设置工作区，点顶栏「工作区」选择目录").FontSize(10).TextColor(t.TextMuted)
+			ui.Text(c, "未设置工作区，点顶栏「工作区」选择目录").FontSize(fs(10)).TextColor(t.TextMuted)
 		}, nil)
 		return
 	}
@@ -63,7 +63,7 @@ func (a *App) workspacePanel(c *ui.Context, t *ui.Theme) {
 		add.Children(func() {
 			ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, iconPlus).Size(12, 12).TextColor(t.TextMuted)
-				ui.Text(c, "新建场景").FontSize(11).TextColor(t.TextMuted)
+				ui.Text(c, "新建场景").FontSize(fs(11)).TextColor(t.TextMuted)
 			})
 		})
 		if add.Clicked() {
@@ -88,7 +88,7 @@ func (a *App) workspaceFileRow(c *ui.Context, t *ui.Theme, path string) {
 				row.Background(t.SurfaceHover)
 			}
 			row.Children(func() {
-				nb := ui.Text(c, name).FontSize(11).SingleLine()
+				nb := ui.Text(c, name).FontSize(fs(11)).SingleLine()
 				if active {
 					nb.Bold().TextColor(t.Accent)
 				}
@@ -175,7 +175,7 @@ func (a *App) openWorkspaceNew() {
 // workspaceNewModal 在工作区目录下新建场景 JSON，并立即切换过去。
 func (a *App) workspaceNewModal(c *ui.Context, t *ui.Theme) {
 	ui.Column(c).Width(420).Padding(20).Gap(12).Background(t.Surface).Radius(12).Children(func() {
-		ui.Text(c, "在工作区新建场景").FontSize(16).Bold()
+		ui.Text(c, "在工作区新建场景").FontSize(fs(16)).Bold()
 		fieldHint(c, t, "将在工作区目录创建同名 .json 文件，创建后立即打开编辑。")
 		ui.TextInput(c, &a.workspace.newBuf).Placeholder("场景名称").Label("名称")
 		ui.Row(c).Gap(8).Children(func() {

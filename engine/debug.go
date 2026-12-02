@@ -158,6 +158,9 @@ func Debug(req DebugRequest, vars map[string]string) *DebugResult {
 		}
 	}
 	for _, c := range resp.Cookies {
+		if c == nil {
+			continue
+		}
 		res.Cookies = append(res.Cookies, KV{Key: c.Name, Value: c.Value})
 	}
 

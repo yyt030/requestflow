@@ -56,7 +56,7 @@ func (a *App) refreshDebugTabBaseline() {
 
 // debugDirtyDotView 调试请求标签的绿色圆点，tooltip 说明相对"载入内容"被改。
 func debugDirtyDotView(c *ui.Context, t *ui.Theme) {
-	ui.Text(c, "•").FontSize(12).TextColor(t.Success).Tooltip("此请求配置已修改（相对最近载入的内容）")
+	ui.Text(c, "•").FontSize(fs(12)).TextColor(t.Success).Tooltip("此请求配置已修改（相对最近载入的内容）")
 }
 
 // debugTabBarWithDots 用 TabsBase 渲染调试请求子标签，编辑过的标签名后跟绿色圆点。
@@ -71,7 +71,7 @@ func (a *App) debugTabBarWithDots(c *ui.Context, t *ui.Theme) int {
 			}
 			tab.Children(func() {
 				ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-					label := ui.Text(c, name).FontSize(12)
+					label := ui.Text(c, name).FontSize(fs(12))
 					if i == a.debugReqTab {
 						label.Bold().TextColor(t.Accent)
 					}

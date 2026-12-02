@@ -70,7 +70,7 @@ func (a *App) workTabBar(c *ui.Context, t *ui.Theme) {
 				if active {
 					col = t.Accent
 				}
-				ui.Text(c, tab.label).FontSize(11).Bold().TextColor(col).SingleLine()
+				ui.Text(c, tab.label).FontSize(fs(11)).Bold().TextColor(col).SingleLine()
 				if treeIconButton(c, t, tab.id+"-r", iconChevronRight, "右移标签", t.TextMuted, 14).Clicked() {
 					moveIdx, moveDir = i, 1
 				}

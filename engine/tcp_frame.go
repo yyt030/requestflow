@@ -146,6 +146,11 @@ func decodeFrameHeader(head []byte, fs frameSpec) (int, error) {
 // frameLengthHead 生成 N 位十进制长度头，不足左补零（ascii 帧头专用）。
 // 例：frameLengthHead(8, 8) → "00000008"。
 func frameLengthHead(length, digits int) []byte {
+	// 位数非法时回退到默认 8 位，避免 s[len(s)-digits:] 切片越界。
+	// 正常路径由 headSize/parseFrameSpecWith 保证 digits>0，此处是底层防御。
+	if digits <= 0 {
+		digits = 8
+	}
 	s := strconv.Itoa(length)
 	if len(s) >= digits {
 		return []byte(s[len(s)-digits:]) // 超长时保留低位，避免破坏帧边界
@@ -218,6 +223,11 @@ func readTCP(conn net.Conn, mode string, num int, until string, fs frameSpec) ([
 		if err != nil {
 			return nil, err
 		}
+		// 安全上限：帧头声明的长度可能来自不可信端点，不设上限会直接 make 出
+		// 超大切片导致 OOM。超过 64MB 一律拒绝，给出明确错误。
+		if length > maxTCPFramePayload {
+			return nil, fmt.Errorf("TCP 帧头声明报文长度 %d 字节，超过安全上限 %d 字节（64MB），已拒绝读取", length, maxTCPFramePayload)
+		}
 		body := make([]byte, length)
 		if length > 0 {
 			if _, err := io.ReadFull(conn, body); err != nil {
@@ -239,6 +249,10 @@ func readTCP(conn net.Conn, mode string, num int, until string, fs frameSpec) ([
 	case "fixed":
 		if num <= 0 {
 			num = 1024
+		}
+		// 与帧模式一致的上限保护，避免超大读取字节数触发大内存申请。
+		if num > maxTCPFramePayload {
+			return nil, fmt.Errorf("TCP 固定读取长度 %d 字节，超过安全上限 %d 字节（64MB），已拒绝读取", num, maxTCPFramePayload)
 		}
 		buf := make([]byte, num)
 		n, err := io.ReadFull(conn, buf)
