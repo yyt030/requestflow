@@ -12,24 +12,32 @@ import (
 // 布局约定：整条工具栏垂直居中（AlignItems Center），各功能组用等高的工具条容器包裹，
 // 组内间距统一、组间用细分隔线，避免纯文字标签与按钮框混排造成的参差观感。
 func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
-	ui.Row(c).Gap(10).Padding(10, 14).AlignItems(ui.Center).Children(func() {
-		// 品牌标识：橙色圆角块 + 名称。
+	m := toolbarModeFor(a.win)
+	// Wrap 兜底：任何档位下若子元素仍超出容器，换行而非相互重叠/被裁剪。
+	ui.Row(c).Gap(10).Padding(10, 14).AlignItems(ui.Center).Wrap().Children(func() {
+		// 品牌标识：橙色圆角块 + 名称（窄窗口隐藏副标题）。
 		ui.Box(c).Width(28).Height(28).Radius(7).Background(brandOrange).Center().Children(func() {
 			ui.Text(c, "R").FontSize(fs(15)).Bold().TextColor(ui.RGB(255, 255, 255))
 		})
 		ui.Column(c).Gap(0).Children(func() {
-			ui.Text(c, "RequestFlow").FontSize(fs(14)).Bold()
-			ui.Text(c, "request流程自动化").FontSize(fs(9)).TextColor(t.TextMuted)
+			ui.Text(c, "RequestFlow").FontSize(fs(14)).Bold().SingleLine()
+			if m >= tbMedium {
+				ui.Text(c, "request流程自动化").FontSize(fs(9)).TextColor(t.TextMuted).SingleLine()
+			}
 		})
 		toolbarDivider(c, t)
-		a.workspaceEnvControls(c, t)
+		a.workspaceEnvControls(c, t, m)
 		toolbarDivider(c, t)
-		// 当前场景名。
-		ui.Text(c, a.scenario.Name).FontSize(fs(12)).Bold().SingleLine()
+		// 当前场景名（窄窗口隐藏，避免挤占核心按钮）。
+		if m >= tbMedium {
+			ui.Text(c, a.scenario.Name).FontSize(fs(12)).Bold().SingleLine()
+		}
 		ui.Spacer(c)
 
-		// ── 全局搜索：过滤左侧导航列表 ──
-		ui.SearchField(c, &a.globalSearch).Placeholder("全局搜索…").Width(180)
+		// ── 全局搜索：过滤左侧导航列表（窄窗口隐藏/缩窄）──
+		if sw := toolbarSearchWidth(m); sw > 0 {
+			ui.SearchField(c, &a.globalSearch).Placeholder("全局搜索…").Width(sw)
+		}
 
 		// ── 文件组：新建 / 打开 / 保存（统一图标按钮，等高对齐） ──
 		toolbarGroup(c, t, func() {
@@ -58,8 +66,10 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			importBtn.Children(func() {
 				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 					ui.Icon(c, iconImport).Size(15, 15).TextColor(t.Text)
-					ui.Text(c, "导入").FontSize(fs(12)).SingleLine()
-					ui.Icon(c, iconChevronDown).Size(11, 11).TextColor(t.TextMuted)
+					if m >= tbMedium {
+						ui.Text(c, "导入").FontSize(fs(12)).SingleLine()
+						ui.Icon(c, iconChevronDown).Size(11, 11).TextColor(t.TextMuted)
+					}
 				})
 			})
 			importBtn.PopoverMenuButton(func(m *ui.Menu) {
@@ -77,7 +87,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			} else {
 				dataBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 			}
-			dataBtn.Children(func() { toolbarIconLabel(c, t, iconData, "数据驱动", t.Text) })
+			dataBtn.Children(func() { toolbarLabel(c, t, m, iconData, "数据驱动", t.Text) })
 			if dataBtn.Clicked() {
 				a.pickDataFile()
 			}
@@ -137,7 +147,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			} else {
 				moreBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 			}
-			moreBtn.Children(func() { toolbarIconLabel(c, t, iconMore, "更多", t.Text) })
+			moreBtn.Children(func() { toolbarLabel(c, t, m, iconMore, "更多", t.Text) })
 			moreBtn.PopoverMenuButton(func(m *ui.Menu) {
 				if m.Item("请求历史").Chosen() {
 					a.openHistory()
@@ -170,7 +180,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 		} else {
 			drawerBtn.Border(1, t.Border.Mix(t.Surface, 0.35))
 		}
-		drawerBtn.Children(func() { toolbarIconLabel(c, t, iconPanel, drawerLabel, drawerIconCol) })
+		drawerBtn.Children(func() { toolbarLabel(c, t, m, iconPanel, drawerLabel, drawerIconCol) })
 		if drawerBtn.Clicked() {
 			a.drawerOpen = !a.drawerOpen
 		}
