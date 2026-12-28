@@ -13,9 +13,27 @@ import (
 	"requestflow/model"
 )
 
+// relativeURLHint 检查渲染后的 URL 是否为相对路径（以 / 开头且非 //host）。
+// 相对路径不会被自动拼接 baseUrl，返回可操作的修复提示；非相对路径返回空串。
+func relativeURLHint(rawURL string, vars map[string]string) string {
+	rendered := engine.NewContext(vars).Render(rawURL)
+	if !strings.HasPrefix(rendered, "/") || strings.HasPrefix(rendered, "//") {
+		return ""
+	}
+	base := strings.TrimSpace(vars["baseUrl"])
+	tip := "相对路径不会自动拼接 baseUrl"
+	if base == "" {
+		tip = "未配置 baseUrl：请在右侧「辅助面板 → 全局变量」添加 baseUrl（如 http://127.0.0.1:8080）"
+	} else {
+		tip += "（当前 baseUrl=" + base + "）"
+	}
+	return tip + "；请把 URL 写为 {{baseUrl}}" + rendered + "，或填完整地址（https://...）。"
+}
+
 // doDebugSend 异步发送调试请求，避免阻塞 UI 线程。
 func (a *App) doDebugSend() {
-	if strings.TrimSpace(a.debugURL) == "" {
+	url := strings.TrimSpace(a.debugURL)
+	if url == "" {
 		a.debugResult = &engine.DebugResult{OK: false, Err: "URL 不能为空"}
 		return
 	}
@@ -23,6 +41,12 @@ func (a *App) doDebugSend() {
 	vars := map[string]string{"baseUrl": a.scenario.BaseURL}
 	for k, v := range a.scenario.Variables {
 		vars[k] = v
+	}
+	// 相对路径不会自动拼接 baseUrl，否则底层 url.Error 会显示难懂的
+	// unsupported protocol scheme ""。给出明确的写法引导。
+	if hint := relativeURLHint(url, vars); hint != "" {
+		a.debugResult = &engine.DebugResult{OK: false, Err: hint}
+		return
 	}
 	req := engine.DebugRequest{
 		Method:           a.debugMethod,

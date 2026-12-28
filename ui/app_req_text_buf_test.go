@@ -8,9 +8,15 @@ import (
 	"requestflow/model"
 )
 
-// TestRequestHeadersTextInputPersists 回归：Headers/Params 文本框曾每帧从
-// step.Headers map 重建字符串，未含冒号的半成品行被 stringToMap 丢弃，
-// 导致用户无法逐字输入新请求头。缓冲改为 App 级持久后应可连续输入。
+// 回归案例 REG-UI-001（v1.43.3 修复）：Headers / Params 输入框无法逐字输入。
+//
+// 现象：步骤配置的 Headers、Params 文本框敲任何字符都立刻消失，看似无法输入；
+// URL、Body 等直接绑定字符串的框正常。
+// 根因：文本框每帧从 step.Headers / step.Query map 重建字符串；stringToMap 会
+// 丢弃尚未含冒号的半成品行与空行，下一帧即覆盖用户正在输入的内容。
+// 复现：选中 HTTP 请求步骤 → Headers 标签 → 逐字输入 "abc" → 回车 → "X-Test: 1"。
+// 预期：草稿 "abc\nX-Test: 1" 完整保留，且合法行写回 step.Headers["X-Test"]="1"。
+// 每次回归必跑（make regress / make check）。
 func TestRequestHeadersTextInputPersists(t *testing.T) {
 	step := &model.Step{Type: model.StepRequest}
 	a := &App{}

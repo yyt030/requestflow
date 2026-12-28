@@ -87,6 +87,16 @@ func (a *App) scenesTreeFolder(c *ui.Context, t *ui.Theme) {
 	// 不再夹在场景列表中间，避免与步骤/场景节点混在一起。
 }
 
+// stepMatchesSearch 判断步骤是否命中侧栏搜索词（名称或类型，忽略大小写与前后空白）。
+func stepMatchesSearch(step *model.Step, q string) bool {
+	q = strings.ToLower(strings.TrimSpace(q))
+	if q == "" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(step.Name), q) ||
+		strings.Contains(strings.ToLower(string(step.Type)), q)
+}
+
 // sceneTreeFolder 单个场景文件夹节点：点箭头展开步骤，点其中的步骤即切换场景并编辑。
 // 场景行右侧不再放「打开」按钮——展开后点步骤更直接，避免冗余入口。
 func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
@@ -125,8 +135,7 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 	shown := 0
 	for i := range steps {
 		step := &steps[i]
-		if q != "" && !strings.Contains(strings.ToLower(step.Name), q) &&
-			!strings.Contains(strings.ToLower(string(step.Type)), q) {
+		if !stepMatchesSearch(step, q) {
 			continue
 		}
 		row := a.sceneStepRow(c, t, path, i, step, isCurrent, &ops)

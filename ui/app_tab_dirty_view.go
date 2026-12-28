@@ -95,13 +95,17 @@ func (a *App) clampTabTo(tabs []string) int {
 
 // tabBarWithNames 与 tabBarWithDots 类似，但用显式传入的标签名列表渲染，
 // 供"引用集合请求的步骤只显示提取/断言/脚本"这类标签子集场景使用。
-func (a *App) tabBarWithNames(c *ui.Context, t *ui.Theme, step *model.Step, tabs []string) int {
+func (a *App) tabBarWithNames(c *ui.Context, t *ui.Theme, step *model.Step, tabs []string, tight bool) int {
 	flags, dirtyCount := a.tabDirtyFlags(step)
 	parts := ui.TabsBase(c, &a.stepTab, len(tabs))
 	parts.List.Gap(2).Children(func() {
 		for i, name := range tabs {
 			i := i
-			tab := parts.Tab(i).Padding(6, 12).Radius(6)
+			padX := float32(12)
+			if tight {
+				padX = 7
+			}
+			tab := parts.Tab(i).Padding(6, padX).Radius(6)
 			if i == a.stepTab {
 				tab.Background(t.Surface)
 			}

@@ -117,13 +117,22 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 		// 配置子标签：请求步骤在此直接编辑全部字段（含 Params/Headers/Body/Auth）。
 		tabs := stepTabNames(step)
 		tab := a.clampTabTo(tabs)
+		hideHints, tightTabs := a.editorCompactFlags()
 		ui.Row(c).Padding(0, 14).AlignItems(ui.Center).Children(func() {
-			dirtyCount := a.tabBarWithNames(c, t, step, tabs)
+			dirtyCount := a.tabBarWithNames(c, t, step, tabs, tightTabs)
+			if hideHints {
+				return
+			}
 			ui.Spacer(c)
 			if dirtyCount > 0 {
-				ui.Text(c, "已修改").FontSize(fs(10)).TextColor(t.Success)
+				ui.Text(c, "调试区已修改").FontSize(fs(10)).TextColor(t.Success).
+					Tooltip("调试区内容相对步骤定义有改动，可点标签圆点查看或同步")
 			}
 			if isReq {
+				if dirtyCount > 0 {
+					// 两段提示之间留间距，避免连成「已修改支持 {{变量}}」病句。
+					ui.Box(c).Width(12).Height(1)
+				}
 				ui.Text(c, "支持 {{变量}} · 下方为调试响应").FontSize(fs(10)).TextColor(t.TextMuted)
 			}
 		})

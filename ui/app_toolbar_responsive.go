@@ -25,6 +25,11 @@ func toolbarModeFor(win *mygo.Window) toolbarMode {
 			w = cw
 		}
 	}
+	return toolbarModeForWidth(float32(w))
+}
+
+// toolbarModeForWidth 是档位判定的纯函数，便于回归测试直接覆盖阈值边界。
+func toolbarModeForWidth(w float32) toolbarMode {
 	switch {
 	case w >= 1200:
 		return tbWide

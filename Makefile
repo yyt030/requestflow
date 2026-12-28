@@ -5,7 +5,8 @@
 #   make            等价于 make build
 #   make build      构建当前平台二进制到 ./requestflow（注入版本信息）
 #   make test       运行全部单元测试
-#   make check      格式/静态检查/测试/行数约束 一站式校验
+#   make regress    运行历史缺陷回归案例（禁用缓存，每次实跑）
+#   make check      格式/静态检查/回归案例/测试/行数约束 一站式校验
 #   make run ARGS="-run scenarios/demo.json"   构建并运行
 #   make pack       交叉编译打 windows+linux amd64 包（逻辑内联在本文件）
 #   make pack PLATFORMS=linux/arm64 FORMAT=zip OUT=dist  自定义平台/格式/输出
@@ -45,7 +46,7 @@ GOIMPORTS ?= $(shell command -v goimports 2>/dev/null || echo $(shell $(GO) env 
 MAX_LINES := 300
 
 .DEFAULT_GOAL := build
-.PHONY: all build test vet fmt fmt-check lint check line-check run clean install pack help
+.PHONY: all build test test-race regress vet fmt fmt-check lint check line-check run clean install pack help
 
 # ---------- 构建 ----------
 all: build
@@ -70,6 +71,27 @@ test-race:
 	@echo ">> 竞态检测"
 	$(GO) test -race ./engine/
 
+# 回归案例：历史缺陷固化的自动化用例，每次 check / 发版前必跑。
+# -count=1 禁用 go test 结果缓存，保证每次真实执行。
+# REG-UI-001 (v1.43.3): Headers/Params 输入框逐字输入被覆盖，见 ui/app_req_text_buf_test.go。
+# REG-UI-002 (v1.43.1): 顶栏窄窗口菜单被裁切/重合，见 ui/app_toolbar_responsive_test.go。
+# REG-UI-003 (v1.43.0): 右键菜单跨场景复制/剪切/粘贴，见 ui/app_clipboard_test.go。
+# REG-UI-004 (全量回归补齐): 步骤名双击编辑与侧栏搜索过滤，见 ui/app_input_regression_test.go。
+# REG-UI-005/006 (v1.43.4): 主区窄窗口布局错位与相对 URL 错误引导，见 ui/app_editor_responsive_test.go。
+regress:
+	@echo ">> 回归案例 REG-UI-001（Headers/Params 输入框逐字输入）"
+	$(GO) test ./ui/ -run 'TestRequestHeadersTextInputPersists|TestReqTextBufIsolatedByStepAndTab' -count=1
+	@echo ">> 回归案例 REG-UI-002（顶栏响应式档位）"
+	$(GO) test ./ui/ -run 'TestToolbarModeThresholds|TestToolbarSearchWidthByMode|TestToolbarLabelShrinksToIcon' -count=1
+	@echo ">> 回归案例 REG-UI-003（右键剪贴板全意图）"
+	$(GO) test ./ui/ -run 'TestClipPendingAllMenuOps|TestPasteStepsCrossScene|TestFlushClipPending' -count=1
+	@echo ">> 回归案例 REG-UI-004（步骤名编辑与侧栏搜索）"
+	$(GO) test ./ui/ -run 'TestStepNameDoubleClickCommit|TestSidebarStepSearchMatches' -count=1
+	@echo ">> 回归案例 REG-UI-005/006（主区窄窗口与相对 URL 提示）"
+	$(GO) test ./ui/ -run 'TestEditorMainWidthAndCompact|TestEditorNarrowHidesHintsAndKeepsTabsAligned|TestRelativeURLHint' -count=1
+	@echo ">> 回归案例（引擎流程回归）"
+	$(GO) test ./engine/ -run 'TestRegression_' -count=1
+
 vet:
 	@echo ">> go vet"
 	$(GO) vet ./...
@@ -93,7 +115,7 @@ line-check:
 	if [ -n "$$bad" ]; then echo "以下文件超过 $(MAX_LINES) 行:"; echo "$$bad"; exit 1; else echo "OK: 所有 .go 文件 < $(MAX_LINES) 行"; fi
 
 # check 一站式校验：格式 + 静态 + 行数 + 测试 + 构建
-check: fmt-check vet line-check test build
+check: fmt-check vet line-check regress test build
 	@echo ">> 全部检查通过"
 
 # ---------- 打包 ----------

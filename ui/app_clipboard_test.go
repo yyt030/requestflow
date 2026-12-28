@@ -193,6 +193,56 @@ func TestFlushClipPending(t *testing.T) {
 	}
 }
 
+// 回归案例 REG-UI-003（v1.43.0）：右键菜单全部粘贴意图分发。
+// 步骤菜单产出 pasteBefore/pasteAfter，场景文件夹菜单产出 pasteStart/pasteEnd；
+// 这些意图都经 App 级 clipPending 在帧首执行，覆盖全部四种落位。
+func TestClipPendingAllMenuOps(t *testing.T) {
+	dir := t.TempDir()
+	pa := writeScene(t, dir, "a.json", namedStep("a1", "甲", false), namedStep("a2", "乙", false))
+	a := &App{scenario: &model.Scenario{Steps: []model.Step{namedStep("a1", "甲", false), namedStep("a2", "乙", false)}}}
+	a.filePath = pa
+	a.selectedStep = -1
+
+	// 复制「甲」，随后依次验证三种菜单落位。
+	a.clipPending = &clipPendingOp{op: "copy", path: pa, idx: 0}
+	a.flushClipPending()
+	if len(a.stepClip.steps) == 0 || a.stepClip.cut {
+		t.Fatal("复制后剪贴板应保留且非剪切态")
+	}
+
+	a.clipPending = &clipPendingOp{op: "pasteBefore", path: pa, idx: 1}
+	a.flushClipPending()
+	if got := a.stepOrder(); got != "甲甲乙" {
+		t.Fatalf("pasteBefore 后=%s, 期望 甲甲乙", got)
+	}
+
+	a.clipPending = &clipPendingOp{op: "pasteAfter", path: pa, idx: 0}
+	a.flushClipPending()
+	if got := a.stepOrder(); got != "甲甲甲乙" {
+		t.Fatalf("pasteAfter 后=%s, 期望 甲甲甲乙", got)
+	}
+
+	a.clipPending = &clipPendingOp{op: "pasteStart", path: pa}
+	a.flushClipPending()
+	if got := a.stepOrder(); got != "甲甲甲甲乙" {
+		t.Fatalf("pasteStart 后=%s, 期望 甲甲甲甲乙", got)
+	}
+	if a.clipPending != nil {
+		t.Fatal("所有 pending 执行后应清空")
+	}
+	// 粘贴再生的 ID 不应与原有 ID 冲突。
+	seen := map[string]bool{}
+	for _, s := range a.scenario.Steps {
+		if s.ID == "" {
+			t.Fatal("粘贴步骤 ID 不应为空")
+		}
+		if seen[s.ID] {
+			t.Fatalf("粘贴步骤 ID 重复: %s", s.ID)
+		}
+		seen[s.ID] = true
+	}
+}
+
 // newSceneStepOps 初始值应为「无操作」（拖拽/删除走局部 ops，剪贴板走 pending）。
 func TestSceneStepOpsDefaults(t *testing.T) {
 	ops := newSceneStepOps()

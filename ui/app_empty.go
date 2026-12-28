@@ -12,7 +12,7 @@ import (
 // 升级为「场景概览 + 一键新建常用步骤 + 操作指引」，让主工作区不再大片空白。
 func (a *App) editorEmpty(c *ui.Context, t *ui.Theme) {
 	ui.Scroll(c).Fill().Children(func() {
-		ui.Column(c).Width(560).MaxWidth(560).Padding(20, 8).Gap(14).Children(func() {
+		ui.Column(c).Grow(1).MaxWidth(560).Padding(20, 8).Gap(14).Children(func() {
 			// 欢迎区：图标 + 标题 + 说明，整体左对齐（与下方卡片同一竖线）。
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Width(46).Height(46).Radius(12).Background(t.Accent.Mix(t.Surface, 0.86)).Center().Children(func() {
@@ -69,6 +69,18 @@ func (a *App) emptyOverview(c *ui.Context, t *ui.Theme) {
 	base := a.scenario.BaseURL
 	if base == "" {
 		base = "（未设置）"
+	}
+	hideHints, _ := a.editorCompactFlags()
+	if hideHints {
+		// 窄主区下概览改两行，避免三张信息卡横向溢出被裁。
+		ui.Column(c).Gap(8).Children(func() {
+			ui.Row(c).Gap(10).Children(func() {
+				emptyStatBox(c, t, "步骤数", fmt.Sprintf("%d", len(a.scenario.Steps)))
+				emptyStatBox(c, t, "变量数", fmt.Sprintf("%d", varCount))
+			})
+			emptyStatBox(c, t, "Base URL", truncateRunes(base, 32))
+		})
+		return
 	}
 	ui.Row(c).Gap(10).Children(func() {
 		emptyStatBox(c, t, "步骤数", fmt.Sprintf("%d", len(a.scenario.Steps)))
