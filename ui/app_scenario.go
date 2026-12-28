@@ -20,6 +20,7 @@ func (a *App) newScenario() {
 // 保证工具栏「新建」入口选模板后侧栏同样出现可展开的场景文件夹节点。
 func (a *App) applyTemplate(tpl ScenarioTemplate) {
 	a.scenario = tpl.Build()
+	a.reqTextBufs = nil
 	a.selectedStep = -1
 	a.mainTab = 0
 	a.resetResult()
@@ -78,6 +79,7 @@ func (a *App) applyLoadedScenario(sc *model.Scenario, path string) {
 	}
 	a.scenario = sc
 	a.filePath = path
+	a.reqTextBufs = nil
 	a.selectedStep = -1
 	a.showImport = false
 	// 请求字段内联在步骤中即真相源；打开场景不从集合覆盖，也不自动迁移。

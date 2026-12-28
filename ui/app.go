@@ -131,6 +131,11 @@ type App struct {
 	reqHeadersHeight float32
 	scriptCodeHeight float32
 
+	// 请求编辑区 Params/Headers 文本框草稿：按 tabKey(step, tab) 隔离。
+	// 每帧从 step.Headers/Query 重建会让未含冒号的半成品行被 stringToMap 丢弃，
+	// 导致输入框无法逐字输入；持久缓冲后只在进入新步骤/标签时初始化一次。
+	reqTextBufs map[string]*string
+
 	// 环境变量分层：当前选中的环境名 + 新增环境变量缓冲
 	activeEnvBuf string
 	newEnvName   string

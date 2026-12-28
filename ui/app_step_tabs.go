@@ -75,22 +75,37 @@ func (a *App) stepTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab stri
 	}
 }
 
+// reqTextBuf 返回指定步骤/标签的文本框持久草稿，首次访问时用 initial 初始化。
+// 不会每帧从 map 重建，避免输入中途的无分隔符行被 stringToMap 丢弃。
+func (a *App) reqTextBuf(step *model.Step, tab, initial string) *string {
+	if a.reqTextBufs == nil {
+		a.reqTextBufs = make(map[string]*string)
+	}
+	key := tabKey(step, tab)
+	if p, ok := a.reqTextBufs[key]; ok {
+		return p
+	}
+	s := initial
+	a.reqTextBufs[key] = &s
+	return &s
+}
+
 // requestTabView 渲染 HTTP 请求步骤的单个配置标签。
 func (a *App) requestTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab string) {
 	switch tab {
 	case "Params":
 		ui.Text(c, "查询参数 Query").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "每行 key: value，如 page: {{page}}，自动拼到 URL；支持 {{变量名}}。")
-		queryText := mapToColonString(step.Query)
-		if resizableTextArea(c, t, &queryText, &a.reqQueryHeight, "page: {{page}}", 60, 600) {
-			step.Query = stringToMap(queryText, ":")
+		queryText := a.reqTextBuf(step, tab, mapToColonString(step.Query))
+		if resizableTextArea(c, t, queryText, &a.reqQueryHeight, "page: {{page}}", 60, 600) {
+			step.Query = stringToMap(*queryText, ":")
 		}
 	case "Headers":
 		ui.Text(c, "请求头 Headers").FontSize(fs(12)).Bold()
 		fieldHint(c, t, "每行 key: value，可直接粘贴 Chrome 复制的请求头；支持 {{变量}}。")
-		headerText := mapToColonString(step.Headers)
-		if resizableTextArea(c, t, &headerText, &a.reqHeadersHeight, "Authorization: Bearer {{token}}", 60, 600) {
-			step.Headers = stringToMap(headerText, ":")
+		headerText := a.reqTextBuf(step, tab, mapToColonString(step.Headers))
+		if resizableTextArea(c, t, headerText, &a.reqHeadersHeight, "Authorization: Bearer {{token}}", 60, 600) {
+			step.Headers = stringToMap(*headerText, ":")
 		}
 	case "Body":
 		ui.Text(c, "请求体 Body").FontSize(fs(12)).Bold()

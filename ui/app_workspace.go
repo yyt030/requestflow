@@ -201,6 +201,7 @@ func (a *App) createWorkspaceScene() {
 		a.saveTo(a.filePath)
 	}
 	a.scenario = model.NewScenario(name)
+	a.reqTextBufs = nil
 	a.selectedStep = -1
 	a.resetResult()
 	path := a.persistNewScenario(name)
