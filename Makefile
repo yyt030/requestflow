@@ -84,6 +84,7 @@ test-race:
 # REG-FUNC-003 (v1.44.2): 扩展生成函数（time/timestamp/随机/UUID/自增/CSV/文件/环境变量/编码哈希/转义）与界面「函数」菜单插入，见 engine/jmeter_funcs_more*_test.go、ui/func_picker_test.go。
 # REG-FUNC-004 (v1.44.3): 构造请求补充函数（时间偏移/随机数据/签名/字符串）、函数手册（查询/搜索/用例）与文档示例校验，见 engine/jmeter_funcs_ext_test.go、engine/func_docs_test.go、ui/func_manual_test.go。
 # REG-FUNC-005 (v1.45.0): Mock 造数函数（身份/账号网络/业务数据）、手册文档与插入菜单，见 engine/jmeter_funcs_mock*_test.go、engine/func_docs_test.go、ui/func_mock_test.go、ui/func_picker_test.go。
+# REG-FUNC-006 (v1.45.1): 中文习惯 Mock 函数（人口属性/号段手机号/联系方式/金额大写/订单状态等），见 engine/jmeter_funcs_mock_cn*_test.go、engine/func_docs_test.go、ui/func_mock_cn_test.go。
 regress:
 	@echo ">> 回归案例 REG-UI-001（Headers/Params 输入框逐字输入）"
 	$(GO) test ./ui/ -run 'TestRequestHeadersTextInputPersists|TestReqTextBufIsolatedByStepAndTab' -count=1
@@ -113,6 +114,9 @@ regress:
 	@echo ">> 回归案例 REG-FUNC-005（Mock 造数函数、手册检索与插入菜单）"
 	$(GO) test ./engine/ -run 'TestMockFuncsFormats|TestMockOrderNoBatchConsistency|TestMockFuncsInRequestAndWithVars|TestDebugMockFuncsInHeadersAndBody|TestFuncDocs' -count=1
 	$(GO) test ./ui/ -run 'TestMockFuncMenuInsert|TestFuncManualMockDocs' -count=1
+	@echo ">> 回归案例 REG-FUNC-006（中文习惯 Mock 函数、手册检索与插入菜单）"
+	$(GO) test ./engine/ -run 'TestChineseUpperAmount|TestMockPinyinNameAlign|TestMockCNFuncsFormats|TestMockChineseDateBatch|TestDebugMockCNFuncsInHeadersAndBody|TestFuncDocs' -count=1
+	$(GO) test ./ui/ -run 'TestMockCNFuncMenuInsert|TestFuncManualCNMockDocs' -count=1
 
 vet:
 	@echo ">> go vet"

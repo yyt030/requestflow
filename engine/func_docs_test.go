@@ -19,6 +19,10 @@ var documentedFuncs = []string{
 	"mockcity", "mockcompany", "mockzipcode", "mockcarplate",
 	"mockusername", "mockpassword", "mockdomain", "mockurl", "mockipv6", "mockmac",
 	"mockorderno", "mocksku", "mockamount", "mockcolor", "mockgeo", "mockparagraph", "mockword",
+	"mockgender", "mockethnicity", "mockbirthday", "mockeducation", "mockmaritalstatus",
+	"mockoccupation", "mockdepartment", "mockzodiac", "mockconstellation", "mockpinyinname",
+	"mockphone", "mocklandline", "mockqq", "mockwechat", "mockbankname",
+	"mockchineseamount", "mockorderstatus", "mockchinesedate", "mockprovince", "mockdistrict",
 }
 
 // 手册文档必须覆盖全部已实现函数，且分组顺序、语法与用例齐全。

@@ -61,7 +61,7 @@ func TestFuncInsertMenuInsertsSnippet(t *testing.T) {
 		t.Fatalf("点击函数按钮失败: %v", err)
 	}
 	menu := tester.Menu()
-	for _, g := range []string{"时间", "随机", "数据", "转换", "Mock身份", "Mock网络", "Mock业务"} {
+	for _, g := range []string{"时间", "随机", "数据", "转换", "Mock身份", "Mock网络", "Mock业务", "Mock中文身份", "Mock中文业务"} {
 		found := false
 		for _, it := range menu {
 			if it == g {
