@@ -40,8 +40,8 @@ type DebugRequest struct {
 	TimeoutSec       int    // <=0 时默认 30 秒
 	InsecureTLS      bool   // 跳过 TLS 证书校验
 	BaseDir          string // 相对 CSV 路径的基准目录（场景文件所在目录）
-	// CSVProgress 跨多次调试发送共享的 CSV 读取进度；nil 表示每次发送都从首行开始。
-	// 单步调试传入同一实例，使每次点击发送重新生成报文时 CSV 依次取下一行。
+	// CSVProgress 跨多次调试发送共享的 CSV 行游标与计数器进度；nil 表示每次发送都从首行/起始值开始。
+	// 单步调试传入同一实例，使每次点击发送重新生成报文时 CSV 依次取下一行、序号递增。
 	CSVProgress *CSVProgress
 }
 

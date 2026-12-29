@@ -48,7 +48,10 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				}
 				ui.Box(c).Width(6).Height(30).Radius(3).Background(methodColor(method))
 				ui.Select(c, &a.debugMethod, []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}).Width(96)
-				ui.TextInput(c, &a.debugURL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1).Height(30)
+				urlInput := ui.TextInput(c, &a.debugURL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1).Height(30)
+				anchor, caret := urlInput.TextAnchorCaret()
+				a.captureCaret("dbg.url", anchor, caret)
+				a.funcInsertButton(c, t, "dbg.url", &a.debugURL, false, nil)
 				if iconTextButton(c, t, "send", iconPlay, "发送", "发送当前请求（{{变量}} 与动态函数每次发送重新生成）", true, a.debugSending).Clicked() {
 					a.doDebugSend()
 				}
@@ -58,11 +61,11 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, "超时(秒)").FontSize(fs(10)).TextColor(t.TextMuted)
 				ui.TextInput(c, &a.debugTimeout).Width(60)
 				ui.Checkbox(c, &a.debugInsecure, "跳过 TLS 校验")
-				// 用过 ${__CSVRead} 后提供重置入口：单步调试连续发送会依次取下一行。
-				if a.debugCSV != nil && a.debugCSV.Files() > 0 {
+				// 用过 ${__CSVRead}/${__Counter} 后提供重置入口：单步调试连续发送依次取下一行/递增。
+				if a.debugCSV != nil && a.debugCSV.Used() {
 					ui.Spacer(c)
-					if ui.Button(c, "重置 CSV 游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
-						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行，读完回到首行；点击后下次发送重新从首行读取（场景运行不受影响）").Clicked() {
+					if ui.Button(c, "重置动态游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
+						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行、${__Counter} 递增；点击后下次发送回到首行/起始值（场景运行不受影响）").Clicked() {
 						a.resetDebugCSV()
 					}
 				}
@@ -80,15 +83,36 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 		})
 		ui.Divider(c)
 		ui.Scroll(c).Grow(1).Padding(10, 12, 8, 12).Children(func() {
+			vars := collectVarNames(a.scenario)
 			switch a.debugReqTab {
 			case 0: // Params
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "查询参数 Query").FontSize(fs(12)).Bold()
+					ui.Spacer(c)
+					a.varInsertButton(c, t, &a.debugQuery, vars)
+					a.funcInsertButton(c, t, "dbg.query", &a.debugQuery, true, nil)
+				})
 				fieldHint(c, t, "查询参数，每行 key: value；发送时拼接到 URL。")
-				resizableTextArea(c, t, &a.debugQuery, &a.queryHeight, "page: 1", 40, 600)
+				_, anchor, caret := resizableTextAreaCaret(c, t, &a.debugQuery, &a.queryHeight, "page: 1", 40, 600)
+				a.captureCaret("dbg.query", anchor, caret)
 			case 1: // Headers
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "请求头 Headers").FontSize(fs(12)).Bold()
+					ui.Spacer(c)
+					a.varInsertButton(c, t, &a.debugHeaders, vars)
+					a.funcInsertButton(c, t, "dbg.headers", &a.debugHeaders, true, nil)
+				})
 				fieldHint(c, t, "请求头，每行 key: value；可直接粘贴 Chrome 复制的请求头。")
-				resizableTextArea(c, t, &a.debugHeaders, &a.headersHeight, "Authorization: Bearer {{token}}", 40, 600)
+				_, anchor, caret := resizableTextAreaCaret(c, t, &a.debugHeaders, &a.headersHeight, "Authorization: Bearer {{token}}", 40, 600)
+				a.captureCaret("dbg.headers", anchor, caret)
 			case 2: // Body
-				bodyEditor(c, t, &a.debugBodyType, &a.debugBody, &a.debugFormData,
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "请求体 Body").FontSize(fs(12)).Bold()
+					ui.Spacer(c)
+					a.varInsertButton(c, t, &a.debugBody, vars)
+					a.funcInsertButton(c, t, "dbg.body", &a.debugBody, false, nil)
+				})
+				a.bodyEditor(c, t, "dbg.body", &a.debugBodyType, &a.debugBody, &a.debugFormData,
 					&a.debugGQLQuery, &a.debugGQLVars, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.debugBodyFmtMsg,
 					&a.debugBodyFrom, &a.debugBodyFile, a.pickSendFile)
 			case 3: // Authorization

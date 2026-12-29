@@ -202,7 +202,7 @@ func (a *App) createWorkspaceScene() {
 	}
 	a.scenario = model.NewScenario(name)
 	a.reqTextBufs = nil
-	a.debugCSV = nil // 新场景：CSV 读取进度从首行重新开始
+	a.debugCSV = nil // 新场景：CSV 行游标与计数器重新开始
 	a.selectedStep = -1
 	a.resetResult()
 	path := a.persistNewScenario(name)

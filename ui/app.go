@@ -123,8 +123,8 @@ type App struct {
 	debugReqTab       int // 0=Params 1=Headers 2=Body 3=Auth（Postman 风格子标签）
 	debugResult       *engine.DebugResult
 	debugSending      bool
-	// debugCSV 单步调试跨次发送保留的 CSV 读取进度：每次点击发送重新生成报文，
-	// ${__CSVRead} 依次取下一行（读完循环）；切换/新建场景或点击「重置」时清空。
+	// debugCSV 单步调试跨次发送保留的进度：每次点击发送重新生成报文，
+	// ${__CSVRead} 依次取下一行（读完循环）、${__Counter} 递增；切换/新建场景或点击「重置」时清空。
 	debugCSV   *engine.CSVProgress
 	splitDebug float32
 	tcpDebug   tcpDebugState // TCP 步骤单步调试状态（详见 app_debug_tcp.go）
@@ -145,6 +145,9 @@ type App struct {
 	// 每帧从 step.Headers/Query 重建会让未含冒号的半成品行被 stringToMap 丢弃，
 	// 导致输入框无法逐字输入；持久缓冲后只在进入新步骤/标签时初始化一次。
 	reqTextBufs map[string]*string
+
+	// 各输入框最近一次的光标/选区（按功能键记录），供「函数」菜单在光标处插入。
+	fieldCarets map[string]caretPos
 
 	// 环境变量分层：当前选中的环境名 + 新增环境变量缓冲
 	activeEnvBuf string

@@ -92,24 +92,46 @@ func (a *App) reqTextBuf(step *model.Step, tab, initial string) *string {
 
 // requestTabView 渲染 HTTP 请求步骤的单个配置标签。
 func (a *App) requestTabView(c *ui.Context, t *ui.Theme, step *model.Step, tab string) {
+	vars := collectVarNames(a.scenario)
 	switch tab {
 	case "Params":
-		ui.Text(c, "查询参数 Query").FontSize(fs(12)).Bold()
-		fieldHint(c, t, "每行 key: value，如 page: {{page}}，自动拼到 URL；支持 {{变量名}} 与 ${__time()}/${__RandomString()}/${__CSVRead()} 动态函数。")
 		queryText := a.reqTextBuf(step, tab, mapToColonString(step.Query))
-		if resizableTextArea(c, t, queryText, &a.reqQueryHeight, "page: {{page}}", 60, 600) {
-			step.Query = stringToMap(*queryText, ":")
+		syncQuery := func() { step.Query = stringToMap(*queryText, ":") }
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "查询参数 Query").FontSize(fs(12)).Bold()
+			ui.Spacer(c)
+			a.varInsertButton(c, t, queryText, vars, syncQuery)
+			a.funcInsertButton(c, t, "req.query", queryText, true, syncQuery)
+		})
+		fieldHint(c, t, "每行 key: value，如 page: {{page}}，自动拼到 URL；支持 {{变量名}} 与 ${__函数}（点「函数」插入时间/随机/UUID/CSV 等）。")
+		changed, anchor, caret := resizableTextAreaCaret(c, t, queryText, &a.reqQueryHeight, "page: {{page}}", 60, 600)
+		a.captureCaret("req.query", anchor, caret)
+		if changed {
+			syncQuery()
 		}
 	case "Headers":
-		ui.Text(c, "请求头 Headers").FontSize(fs(12)).Bold()
-		fieldHint(c, t, "每行 key: value，可直接粘贴 Chrome 复制的请求头；支持 {{变量}} 与动态函数 ${__time(yyyyMMdd)}、${__RandomString(4,0123456789)}、${__CSVRead(file,0)}。")
 		headerText := a.reqTextBuf(step, tab, mapToColonString(step.Headers))
-		if resizableTextArea(c, t, headerText, &a.reqHeadersHeight, "Authorization: Bearer {{token}}", 60, 600) {
-			step.Headers = stringToMap(*headerText, ":")
+		syncHeaders := func() { step.Headers = stringToMap(*headerText, ":") }
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "请求头 Headers").FontSize(fs(12)).Bold()
+			ui.Spacer(c)
+			a.varInsertButton(c, t, headerText, vars, syncHeaders)
+			a.funcInsertButton(c, t, "req.headers", headerText, true, syncHeaders)
+		})
+		fieldHint(c, t, "每行 key: value，可直接粘贴 Chrome 复制的请求头；支持 {{变量}} 与 ${__函数}（时间/随机/UUID/CSV/编码等）。")
+		changed, anchor, caret := resizableTextAreaCaret(c, t, headerText, &a.reqHeadersHeight, "Authorization: Bearer {{token}}", 60, 600)
+		a.captureCaret("req.headers", anchor, caret)
+		if changed {
+			syncHeaders()
 		}
 	case "Body":
-		ui.Text(c, "请求体 Body").FontSize(fs(12)).Bold()
-		bodyEditor(c, t, &step.BodyType, &step.Body, &step.FormData,
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "请求体 Body").FontSize(fs(12)).Bold()
+			ui.Spacer(c)
+			a.varInsertButton(c, t, &step.Body, vars)
+			a.funcInsertButton(c, t, "req.body", &step.Body, false, nil)
+		})
+		a.bodyEditor(c, t, "req.body", &step.BodyType, &step.Body, &step.FormData,
 			&step.GraphQLQuery, &step.GraphQLVariables, &a.bodyHeight, &a.gqlVarsHeight, `{"key": "{{value}}"}`, &a.bodyFmtMsg,
 			&step.BodyFrom, &step.BodyFile, a.pickSendFile)
 	case "Auth":

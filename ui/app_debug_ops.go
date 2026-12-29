@@ -131,7 +131,7 @@ func (a *App) debugSendCurrent() {
 	a.doDebugSend()
 }
 
-// resetDebugCSV 清空单步调试的 CSV 读取进度，使下次发送重新从首行读取。
+// resetDebugCSV 清空单步调试的 CSV 行游标与计数器，使下次发送回到首行/起始值。
 // 场景运行时每次运行都会新建上下文，不受此进度影响。
 func (a *App) resetDebugCSV() {
 	if a.debugCSV != nil {

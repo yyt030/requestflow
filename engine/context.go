@@ -19,8 +19,18 @@ type Context struct {
 	csv     map[string]*csvTable   // ${__CSVRead} 的文件缓存与行游标
 	batch   int                    // 请求渲染事务嵌套深度
 	batchAt time.Time              // 当前渲染事务的起始时刻：同一请求内时间函数取值一致
-	// progress 跨多次发送共享的 CSV 读取进度（单步调试用）；nil 时每次渲染从首行开始。
+	// counters 非共享计数器当前值（name -> 下一次要返回的值）；progress 非空时以共享进度为准。
+	counters map[string]int64
+	// batchCounters 当前渲染事务内已取值的计数器快照，事务结束时统一推进（同请求头/体一致）。
+	batchCounters map[string]counterSnapshot
+	// progress 跨多次发送共享的 CSV/计数器进度（单步调试用）；nil 时每次渲染从首行/起始值开始。
 	progress *CSVProgress
+}
+
+// counterSnapshot 记录一个计数器在本次渲染事务中取到的值与步长，事务结束时按此推进。
+type counterSnapshot struct {
+	value int64
+	step  int64
 }
 
 func NewContext(initial map[string]string) *Context {

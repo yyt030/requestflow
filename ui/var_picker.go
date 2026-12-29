@@ -18,6 +18,9 @@ import (
 // 循环页码/遍历变量，以及内置变量。返回去重后有序列表。
 func collectVarNames(sc *model.Scenario) []string {
 	set := map[string]bool{}
+	if sc == nil {
+		return []string{"baseUrl"}
+	}
 	for k := range sc.Variables {
 		set[k] = true
 	}
@@ -84,7 +87,7 @@ func collectStepVars(s model.Step, set map[string]bool) {
 
 // varInsertButton 在输入框旁渲染一个「⊕变量」按钮，点击后列出可用变量，
 // 选中即把 {{name}} 追加到 target 指向的字符串。names 为空时不渲染按钮。
-func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names []string) {
+func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names []string, after ...func()) {
 	if len(names) == 0 {
 		return
 	}
@@ -102,6 +105,9 @@ func (a *App) varInsertButton(c *ui.Context, t *ui.Theme, target *string, names 
 			n := name
 			if m.Item("{{" + n + "}}").Chosen() {
 				insertVarRef(target, n)
+				if len(after) > 0 && after[0] != nil {
+					after[0]()
+				}
 			}
 		}
 	})

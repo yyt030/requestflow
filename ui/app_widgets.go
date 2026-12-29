@@ -72,12 +72,22 @@ func fieldHint(c *ui.Context, t *ui.Theme, text string) {
 // height 指向 App 中保存该文本框高度的变量；min/max 限制避免缩到不可用或撑满屏幕。
 // 返回文本框内容本帧是否变化，便于调用方把临时缓冲写回 Map 等结构（旧调用可忽略返回值）。
 func resizableTextArea(c *ui.Context, t *ui.Theme, value *string, height *float32, placeholder string, min, max float32) bool {
+	changed, _, _ := resizableTextAreaCaret(c, t, value, height, placeholder, min, max)
+	return changed
+}
+
+// resizableTextAreaCaret 同 resizableTextArea，额外返回文本框的光标/选区（按 rune 偏移），
+// 供「函数」插入菜单在光标处插入。
+func resizableTextAreaCaret(c *ui.Context, t *ui.Theme, value *string, height *float32, placeholder string, min, max float32) (bool, int, int) {
 	*height = clampHeight(*height, min, max)
 	h := *height
 	changed := false
+	anchor, caret := 0, 0
 	// 外层 Box 作为定位参照，手柄绝对定位到右下角、悬浮在文本框之上。
 	ui.Box(c).Children(func() {
-		if ui.TextArea(c, value).Placeholder(placeholder).Height(*height).Changed() {
+		ta := ui.TextArea(c, value).Placeholder(placeholder).Height(*height)
+		anchor, caret = ta.TextAnchorCaret()
+		if ta.Changed() {
 			changed = true
 		}
 		// 手柄用 currentColor 跟随文字色；命中区稍大于图标本身，便于拖动。
@@ -90,18 +100,20 @@ func resizableTextArea(c *ui.Context, t *ui.Theme, value *string, height *float3
 			ui.Icon(c, resizeGripIcon).Size(16, 16).TextColor(t.Text.Mix(t.TextMuted, 0.35))
 		})
 	})
-	return changed
+	return changed, anchor, caret
 }
 
 // formattedTextArea 在可拖拽文本框上方加一个「格式化」按钮，点击后自动美化内容
 // （JSON/XML/HTML/键值对），并在按钮旁短暂显示识别到的类型。
 // status 是每次渲染重置的临时提示缓冲，由 App 各编辑区持有。
+// 返回文本框的光标/选区，供函数插入菜单定位。
 
 // formattedTextArea 在可拖拽文本框上方加一个「格式化」按钮，点击后自动美化内容
 // （JSON/XML/HTML/键值对），并在按钮旁短暂显示识别到的类型。
 // status 是每次渲染重置的临时提示缓冲，由 App 各编辑区持有。
+// 返回文本框的光标/选区，供函数插入菜单定位。
 func formattedTextArea(c *ui.Context, t *ui.Theme, value *string, height *float32,
-	placeholder string, min, max float32, status *string) {
+	placeholder string, min, max float32, status *string) (int, int) {
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		if iconTextButton(c, t, "fmt", iconSparkle, "格式化", "自动美化内容：JSON / XML / HTML / 键值对", false, false).Clicked() {
 			out, kind, changed := FormatContent(*value)
@@ -118,7 +130,8 @@ func formattedTextArea(c *ui.Context, t *ui.Theme, value *string, height *float3
 			ui.Text(c, *status).FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 	})
-	resizableTextArea(c, t, value, height, placeholder, min, max)
+	_, anchor, caret := resizableTextAreaCaret(c, t, value, height, placeholder, min, max)
+	return anchor, caret
 }
 
 // exampleChip 渲染一个尺寸统一的「一键套用例子」紧凑按钮：固定宽度、文字居中、

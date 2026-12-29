@@ -43,10 +43,9 @@ var bodyTypes = []string{"none", "raw", "form-data", "urlencoded", "binary", "gr
 // authTypes 认证方式下拉选项。
 var authTypes = []string{"none", "bearer", "basic", "apikey", "oauth2"}
 
-// bodyEditor 渲染请求体类型选择 + 对应编辑控件。 pointers 让步骤编辑器与调试面板复用。
-
-// bodyEditor 渲染请求体类型选择 + 对应编辑控件。 pointers 让步骤编辑器与调试面板复用。
-func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form *[]model.FormField,
+// bodyEditor 渲染请求体类型选择 + 对应编辑控件。 pointer 让步骤编辑器与调试面板复用。
+// caretKey 用于记录文本框光标，供「函数」菜单在光标处插入。
+func (a *App) bodyEditor(c *ui.Context, t *ui.Theme, caretKey string, bodyType *string, body *string, form *[]model.FormField,
 	gqlQuery *string, gqlVars *string, height *float32, gqlVarsHeight *float32, placeholder string, fmtMsg *string,
 	bodyFrom *string, bodyFile *string, pickFile func(func(string))) {
 	bt := *bodyType
@@ -79,16 +78,18 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 			})
 			break
 		}
-		hint := "支持 {{变量}} 与动态函数 ${__time(yyyyMMdd)}、${__RandomString(4,0123456789)}、${__CSVRead(file,0)}；JSON 会自动设 Content-Type。"
+		hint := "支持 {{变量}} 与 ${__函数}（点上方「函数」插入时间/随机/UUID/CSV/编码等）；JSON 会自动设 Content-Type。"
 		if bt == "binary" {
 			hint = "内联填写请求体文本；如需从文件读取请切换内容来源为「从文件读取」。"
 		}
 		fieldHint(c, t, hint)
+		var anchor, caret int
 		if fmtMsg != nil {
-			formattedTextArea(c, t, body, height, placeholder, 40, 800, fmtMsg)
+			anchor, caret = formattedTextArea(c, t, body, height, placeholder, 40, 800, fmtMsg)
 		} else {
-			resizableTextArea(c, t, body, height, placeholder, 40, 800)
+			_, anchor, caret = resizableTextAreaCaret(c, t, body, height, placeholder, 40, 800)
 		}
+		a.captureCaret(caretKey, anchor, caret)
 	case "form-data", "urlencoded":
 		fieldHint(c, t, "逐行添加字段；类型选 file 时值为本地文件路径（form-data 支持上传）。")
 		fields := *form

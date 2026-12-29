@@ -145,6 +145,9 @@ func (c *Context) evalJmeterFunc(name, argStr string, depth int) string {
 		}
 		return c.csvRead(file, col, csvSkipHeader(arg(2)))
 	}
+	if out, ok := c.evalMoreFuncs(name, args, arg, depth); ok {
+		return out
+	}
 	return "${__" + name + "(" + argStr + ")}"
 }
 
@@ -156,13 +159,18 @@ func (c *Context) jmeterTime(pattern string) string {
 	if pattern == "" {
 		pattern = "yyyyMMddHHmmss"
 	}
-	now := time.Now()
+	return c.funcNow().Format(javaDateToGoLayout(pattern))
+}
+
+// funcNow 返回动态函数使用的当前时间：一次发送（渲染事务）内固定为事务开始时刻，
+// 保证同一次请求的头/体时间一致；每次新的发送都会重新取当前时间。
+func (c *Context) funcNow() time.Time {
 	c.mu.RLock()
+	defer c.mu.RUnlock()
 	if c.batch > 0 && !c.batchAt.IsZero() {
-		now = c.batchAt
+		return c.batchAt
 	}
-	c.mu.RUnlock()
-	return now.Format(javaDateToGoLayout(pattern))
+	return time.Now()
 }
 
 // javaDateToGoLayout 把常见 Java 日期格式转换为 Go time layout。

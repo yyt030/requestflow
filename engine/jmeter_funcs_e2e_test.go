@@ -198,3 +198,79 @@ func TestDebugJmeterCSVProgressAcrossSends(t *testing.T) {
 		t.Errorf("第 1 次发送请求体应与第 1 行一致: %s", bodies[0])
 	}
 }
+
+// 自增序号：同一请求内头/体一致，跨请求递增；单步调试共享进度跨发送推进，重置后回起始值；
+// 场景运行每次新建 Context，从起始值开始。
+func TestCounterAcrossSendsAndReset(t *testing.T) {
+	var mu sync.Mutex
+	var pairs []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		pairs = append(pairs, r.Header.Get("X-Seq")+"|"+string(b))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{}`)
+	}))
+	defer srv.Close()
+
+	progress := NewCSVProgress()
+	req := func(p *CSVProgress) DebugRequest {
+		return DebugRequest{
+			Method:      "POST",
+			URL:         srv.URL + "/seq",
+			Headers:     map[string]string{"X-Seq": "${__Counter(seq,100,10)}"},
+			Body:        `{"seq":"${__Counter(seq,100,10)}"}`,
+			CSVProgress: p,
+		}
+	}
+	send := func(p *CSVProgress) {
+		t.Helper()
+		if res := Debug(req(p), nil); !res.OK {
+			t.Fatalf("发送失败: %s", res.Err)
+		}
+	}
+	send(progress)
+	send(progress)
+	progress.Reset()
+	send(progress)
+	send(nil) // 无共享进度：从 100 开始
+
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{`100|{"seq":"100"}`, `110|{"seq":"110"}`, `100|{"seq":"100"}`, `100|{"seq":"100"}`}
+	if strings.Join(pairs, ";") != strings.Join(want, ";") {
+		t.Errorf("计数器结果 = %v, want %v", pairs, want)
+	}
+}
+
+// 场景运行两步请求共享同一 Context：计数器按请求递增（第一步 1，第二步 2）。
+func TestRunCounterAdvancesPerStep(t *testing.T) {
+	var mu sync.Mutex
+	var seqs []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seqs = append(seqs, r.Header.Get("X-Seq"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{}`)
+	}))
+	defer srv.Close()
+
+	mk := func(id, name string) model.Step {
+		s := enabledStep(id, name, model.StepRequest)
+		s.Method = "GET"
+		s.URL = srv.URL + "/seq"
+		s.Headers = map[string]string{"X-Seq": "${__Counter(run,1,1)}"}
+		return s
+	}
+	sc := &model.Scenario{Name: "counter-per-step", Steps: []model.Step{mk("1", "一"), mk("2", "二")}}
+	if res := NewEngine(sc, nil).Run(); !res.OK {
+		t.Fatalf("场景运行失败: %v", res.Err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.Join(seqs, ",") != "1,2" {
+		t.Errorf("场景运行计数器 = %v, want 1,2", seqs)
+	}
+}

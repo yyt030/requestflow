@@ -81,6 +81,7 @@ test-race:
 # REG-UI-007~012 (v1.43.5): Escape 取消编辑、保存状态语义、JSONPath 占位、搜索范围、数据预览、菜单入口，见 ui/app_polish_regression_test.go。
 # REG-FUNC-001 (v1.44.0): 请求头/体动态函数 ${__time}/${__RandomString}/${__CSVRead}，见 engine/jmeter_funcs*_test.go。
 # REG-FUNC-002 (v1.44.1): 每次发送重新生成报文、同次发送时间一致、单步调试 CSV 游标推进/重置，见 engine/jmeter_funcs*_test.go、ui/app_debug_csv_test.go。
+# REG-FUNC-003 (v1.44.2): 扩展生成函数（time/timestamp/随机/UUID/自增/CSV/文件/环境变量/编码哈希/转义）与界面「函数」菜单插入，见 engine/jmeter_funcs_more*_test.go、ui/func_picker_test.go。
 regress:
 	@echo ">> 回归案例 REG-UI-001（Headers/Params 输入框逐字输入）"
 	$(GO) test ./ui/ -run 'TestRequestHeadersTextInputPersists|TestReqTextBufIsolatedByStepAndTab' -count=1
@@ -101,6 +102,9 @@ regress:
 	@echo ">> 回归案例 REG-FUNC-002（每次发送重新生成/同次一致/CSV 游标）"
 	$(GO) test ./engine/ -run 'TestDebugJmeterCSVProgressAcrossSends|TestJmeterTimeFrozenWithinBatch|TestJmeterCSVProgressSharedWithinBatch' -count=1
 	$(GO) test ./ui/ -run 'TestDebugCSVProgressReset|TestDebugSendCurrentSyncsStepBeforeSend' -count=1
+	@echo ">> 回归案例 REG-FUNC-003（扩展函数与函数插入菜单）"
+	$(GO) test ./engine/ -run 'TestJmeterTimestampAndRandomInt|TestJmeterRandomFromListAndUUID|TestJmeterCounter|TestJmeterEncodeHashAndEscape|TestJmeterEnvAndFileFunctions|TestCounterAcrossSendsAndReset|TestRunCounterAdvancesPerStep' -count=1
+	$(GO) test ./ui/ -run 'TestInsertSnippetAtCaretAndAppend|TestFuncInsertMenuInsertsSnippet|TestBodyFuncInsertWritesModel|TestHeaderFuncInsertSyncsModel' -count=1
 
 vet:
 	@echo ">> go vet"

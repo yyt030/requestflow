@@ -108,8 +108,11 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					if ui.Select(c, &method, methods).Width(100).Changed() {
 						step.Method = method
 					}
-					ui.TextInput(c, &step.URL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1)
+					urlInput := ui.TextInput(c, &step.URL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1)
+					anchor, caret := urlInput.TextAnchorCaret()
+					a.captureCaret("req.url", anchor, caret)
 					a.varInsertButton(c, t, &step.URL, collectVarNames(a.scenario))
+					a.funcInsertButton(c, t, "req.url", &step.URL, false, nil)
 					_, _, _, sendKey, _ := shortcutHints()
 					if iconTextButton(c, t, "stepsend", iconPlay, "发送", "用当前步骤配置发送请求，响应显示在下方（"+sendKey+"）", true, a.debugSending).Clicked() {
 						a.debugStep(step)
@@ -141,10 +144,10 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					// 两段提示之间留间距，避免连成「已修改支持 {{变量}}」病句。
 					ui.Box(c).Width(12).Height(1)
 				}
-				// 用过 ${__CSVRead} 后提供重置入口：调试发送每次重新生成报文，CSV 依次取下一行。
-				if a.debugCSV != nil && a.debugCSV.Files() > 0 {
-					if ui.Button(c, "重置 CSV 游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
-						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行，读完回到首行；点击后下次发送重新从首行读取（场景运行不受影响）").Clicked() {
+				// 用过 ${__CSVRead}/${__Counter} 后提供重置入口：调试发送每次重新生成报文，CSV 依次取下一行、序号递增。
+				if a.debugCSV != nil && a.debugCSV.Used() {
+					if ui.Button(c, "重置动态游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
+						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行、${__Counter} 递增；点击后下次发送回到首行/起始值（场景运行不受影响）").Clicked() {
 						a.resetDebugCSV()
 					}
 					ui.Box(c).Width(12).Height(1)
