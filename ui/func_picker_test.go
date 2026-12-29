@@ -61,7 +61,7 @@ func TestFuncInsertMenuInsertsSnippet(t *testing.T) {
 		t.Fatalf("点击函数按钮失败: %v", err)
 	}
 	menu := tester.Menu()
-	for _, g := range []string{"时间", "随机", "数据", "转换"} {
+	for _, g := range []string{"时间", "随机", "数据", "转换", "Mock身份", "Mock网络", "Mock业务"} {
 		found := false
 		for _, it := range menu {
 			if it == g {
@@ -98,6 +98,36 @@ func TestFuncInsertMenuInsertsSnippet(t *testing.T) {
 	tester2.Frame()
 	if target != "a"+funcSnippets[0].snippet+"bc" {
 		t.Errorf("光标处插入结果 = %q", target)
+	}
+}
+
+// Mock 造数分组在「函数」菜单可选中并插入。
+func TestMockFuncMenuInsert(t *testing.T) {
+	a := &App{}
+	target := ""
+	tester := ui.NewTester(func(c *ui.Context) {
+		a.funcInsertButton(c, c.Theme(), "mock", &target, false, nil)
+	}, 720, 400)
+	tester.Frame()
+	if err := tester.Click("函数"); err != nil {
+		t.Fatalf("点击函数按钮失败: %v", err)
+	}
+	var snip funcSnippet
+	for _, s := range funcSnippets {
+		if s.snippet == "${__MockIDCard()}" {
+			snip = s
+			break
+		}
+	}
+	if snip.snippet == "" {
+		t.Fatal("函数菜单缺少 MockIDCard")
+	}
+	if err := tester.ChooseMenuItem(snip.group, snip.label); err != nil {
+		t.Fatalf("选择 MockIDCard 失败: %v", err)
+	}
+	tester.Frame()
+	if target != snip.snippet {
+		t.Errorf("Mock 函数插入 = %q, want %q", target, snip.snippet)
 	}
 }
 

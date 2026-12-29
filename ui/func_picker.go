@@ -108,7 +108,7 @@ func clampInt(v, lo, hi int) int {
 func (a *App) funcInsertButton(c *ui.Context, t *ui.Theme, key string, target *string, multiline bool, after func()) {
 	btn := ui.ButtonBase(c.Key("funcinsert-"+key)).Height(28).Padding(0, 9).Radius(6).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).
-		Tooltip("插入动态生成函数（时间/随机/签名/CSV/编码等）；每次发送重新生成，支持在光标处插入；菜单底部可打开函数手册")
+		Tooltip("插入动态生成函数（时间/随机/签名/CSV/编码/Mock 造数等）；每次发送重新生成，支持在光标处插入；菜单底部可打开函数手册")
 	if btn.Hovered() {
 		btn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {

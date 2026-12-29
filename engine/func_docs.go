@@ -30,7 +30,7 @@ type FuncDoc struct {
 }
 
 // FuncGroups 函数分组顺序（手册左侧目录与插入菜单子菜单共用）。
-var FuncGroups = []string{"时间", "随机", "唯一", "数据", "签名", "转换", "字符串"}
+var FuncGroups = []string{"时间", "随机", "唯一", "数据", "签名", "转换", "字符串", "Mock身份", "Mock网络", "Mock业务"}
 
 // InsertExamples 返回该函数在插入菜单中列出的写法。
 func (d FuncDoc) InsertExamples() []FuncExample {
@@ -88,5 +88,8 @@ func buildFuncDocs() []FuncDoc {
 	out = append(out, funcDocsData...)
 	out = append(out, funcDocsSign...)
 	out = append(out, funcDocsText...)
+	out = append(out, funcDocsMockID...)
+	out = append(out, funcDocsMockNet...)
+	out = append(out, funcDocsMockBiz...)
 	return out
 }

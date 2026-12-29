@@ -15,6 +15,10 @@ var documentedFuncs = []string{
 	"md5", "sha1", "sha256", "hmacsha256", "jwt",
 	"base64encode", "base64decode", "urlencode", "urldecode", "jsonescape", "upper", "lower",
 	"substring", "replace", "padleft", "padright",
+	"mockidcard", "mockbankcard", "mockuscc", "mockaddress",
+	"mockcity", "mockcompany", "mockzipcode", "mockcarplate",
+	"mockusername", "mockpassword", "mockdomain", "mockurl", "mockipv6", "mockmac",
+	"mockorderno", "mocksku", "mockamount", "mockcolor", "mockgeo", "mockparagraph", "mockword",
 }
 
 // 手册文档必须覆盖全部已实现函数，且分组顺序、语法与用例齐全。

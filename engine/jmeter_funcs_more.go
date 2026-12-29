@@ -28,6 +28,9 @@ func (c *Context) evalMoreFuncs(name string, args []string, arg func(int) string
 	if out, ok := c.evalExtFuncs(low, arg); ok {
 		return out, true
 	}
+	if out, ok := c.evalMockFuncs(low, arg); ok {
+		return out, true
+	}
 	switch low {
 	case "timestamp":
 		return c.jmeterTimestamp(arg(0)), true

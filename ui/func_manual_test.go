@@ -25,6 +25,11 @@ func TestFilterFuncDocs(t *testing.T) {
 		{"自增", "Counter"},
 		{"jwt", "JWT"},
 		{"日期", "TimeAdd"},
+		{"mock", "MockIDCard"},
+		{"身份证", "MockIDCard"},
+		{"银行卡", "MockBankCard"},
+		{"订单号", "MockOrderNo"},
+		{"强密码", "MockPassword"},
 	} {
 		found := false
 		for _, d := range filterFuncDocs(tc.query) {
