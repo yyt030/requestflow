@@ -96,7 +96,7 @@ func (a *App) drawerHistory(c *ui.Context, t *ui.Theme) {
 // drawerFlowVars 流程变量：展示最近一次运行/数据驱动的运行时变量。
 func (a *App) drawerFlowVars(c *ui.Context, t *ui.Theme) {
 	ui.Text(c, "流程变量").FontSize(fs(12)).Bold()
-	fieldHint(c, t, "最近一次运行的运行时变量快照（含提取变量与数据驱动列）。")
+	fieldHint(c, t, "运行时变量快照及来源。生效优先级：行数据 > 环境变量 > 全局变量 > 流程变量。")
 	ui.Box(c).Height(6)
 	if a.lastResult == nil && len(a.dataResults) == 0 {
 		ui.Text(c, "尚未运行。点击顶栏【运行】后查看变量。").FontSize(fs(11)).TextColor(t.TextMuted)
@@ -119,7 +119,27 @@ func (a *App) drawerFlowVars(c *ui.Context, t *ui.Theme) {
 	}
 }
 
-// drawerVarList 变量名 / 值列表。
+// variableSource 推断变量的最高优先级来源，供流程变量页展示。
+func (a *App) variableSource(key string) string {
+	if a.scenario != nil {
+		for _, dr := range a.dataResults {
+			if _, ok := dr.Vars[key]; ok {
+				return "行数据"
+			}
+		}
+		if env := a.scenario.EnvVars(a.scenario.ActiveEnv); env != nil {
+			if _, ok := env[key]; ok {
+				return "环境变量"
+			}
+		}
+		if _, ok := a.scenario.Variables[key]; ok {
+			return "全局变量"
+		}
+	}
+	return "流程变量"
+}
+
+// drawerVarList 变量名 / 来源 / 值列表。
 func (a *App) drawerVarList(c *ui.Context, t *ui.Theme, vars map[string]interface{}) {
 	if len(vars) == 0 {
 		ui.Text(c, "（无变量）").FontSize(fs(10)).TextColor(t.TextMuted)
@@ -128,8 +148,10 @@ func (a *App) drawerVarList(c *ui.Context, t *ui.Theme, vars map[string]interfac
 	ui.Column(c).Gap(3).Children(func() {
 		for k, v := range vars {
 			key, val := k, v
+			src := a.variableSource(key)
 			ui.Row(c).Gap(6).AlignItems(ui.Start).Children(func() {
 				ui.Text(c, key).FontSize(fs(10)).Bold().Width(90).TextColor(t.Accent)
+				ui.Text(c, src).FontSize(fs(9)).Width(46).TextColor(t.TextMuted)
 				ui.Text(c, truncateRunes(fmt.Sprint(val), 80)).FontSize(fs(10)).Grow(1).Selectable()
 			})
 		}

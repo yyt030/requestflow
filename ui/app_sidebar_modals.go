@@ -56,7 +56,7 @@ func (a *App) envEditModal(c *ui.Context, t *ui.Theme) {
 		ui.Divider(c)
 		// 新建环境：输入名 + 新建按钮。
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.TextInput(c, &a.envEditBuf).Placeholder("新环境名").Grow(1)
+			ui.TextInput(c, &a.envEditBuf).Placeholder("新环境名").Grow(1).AutoFocus()
 			if ui.Button(c, "新建").Clicked() {
 				n := strings.TrimSpace(a.envEditBuf)
 				if n != "" {

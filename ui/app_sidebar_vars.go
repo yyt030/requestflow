@@ -152,6 +152,12 @@ func (a *App) openEnvEdit() {
 	a.envEditOpen = true
 }
 
+// openEnvCreate 从顶栏环境下拉进入「新建环境」，清空缓冲便于直接输入新环境名。
+func (a *App) openEnvCreate() {
+	a.envEditBuf = ""
+	a.envEditOpen = true
+}
+
 // openVarEdit 打开变量编辑弹窗；origKey 为空表示新建。
 func (a *App) openVarEdit(target, origKey string) {
 	a.varEditTarget = target

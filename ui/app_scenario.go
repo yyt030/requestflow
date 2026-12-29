@@ -79,6 +79,7 @@ func (a *App) applyLoadedScenario(sc *model.Scenario, path string) {
 	}
 	a.scenario = sc
 	a.filePath = path
+	a.markScenarioSaved()
 	a.reqTextBufs = nil
 	a.selectedStep = -1
 	a.showImport = false
@@ -112,6 +113,7 @@ func (a *App) saveTo(path string) {
 		mygo.Dialog.Error("保存失败", err.Error())
 		return
 	}
+	a.markScenarioSaved()  // 保存后记录内容指纹，状态栏显示「● 已保存」
 	a.refreshTabBaseline() // 保存后把当前内容记为基线，清除所有 ● 修改标记
 	// 统一树的场景步骤摘要来自缓存，保存后同步最新步骤，避免展开显示旧数据。
 	if a.sceneStepCache == nil {
@@ -123,7 +125,7 @@ func (a *App) saveTo(path string) {
 
 // pickDataFile 选择数据文件后立即启动数据驱动运行。
 
-// pickDataFile 选择数据文件后立即启动数据驱动运行。
+// pickDataFile 选择数据文件后先展示预览与确认，用户确认再启动数据驱动运行。
 func (a *App) pickDataFile() {
 	go func() {
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
@@ -133,10 +135,8 @@ func (a *App) pickDataFile() {
 		if err != nil || len(paths) == 0 {
 			return
 		}
-		mygo.RunOnMain(func() {
-			a.dataFile = paths[0]
-			a.runDataDriven()
-		})
+		preview := prepareDataPreview(paths[0])
+		mygo.RunOnMain(func() { a.dataPreview = preview })
 	}()
 }
 

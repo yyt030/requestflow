@@ -50,11 +50,10 @@ func (a *App) statusBar(c *ui.Context, t *ui.Theme) {
 		ui.Text(c, "代理: 未启用").FontSize(fs(10)).TextColor(t.TextMuted)
 		ui.Spacer(c)
 		// ── 保存状态 ──
+		saveText, saveTip, saveColor := a.saveStatus(t)
+		ui.Text(c, saveText).FontSize(fs(10)).TextColor(saveColor).Tooltip(saveTip)
 		if a.filePath != "" {
-			ui.Text(c, "● 已保存").FontSize(fs(10)).TextColor(t.Success)
 			ui.Text(c, truncateRunes(a.filePath, 40)).FontSize(fs(10)).TextColor(t.TextMuted)
-		} else {
-			ui.Text(c, "○ 未保存").FontSize(fs(10)).TextColor(t.TextMuted)
 		}
 	})
 }

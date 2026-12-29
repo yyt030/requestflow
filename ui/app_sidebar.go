@@ -58,13 +58,12 @@ func (a *App) sidebar(c *ui.Context, t *ui.Theme) {
 				a.sidebarCollapsed = true
 			}
 		})
-		// 全局搜索：与顶栏输入联动，一处过滤整棵树的请求 / 步骤 / 场景。
-		search := a.globalSearch
+		// 全局搜索：与顶栏共用 a.globalSearch，一处过滤整棵树的场景 / 步骤 / URL。
+		_, _, searchKey, _, _ := shortcutHints()
 		ui.Row(c).Padding(0, 12, 8, 12).Children(func() {
-			if ui.SearchField(c, &search).Placeholder("搜索请求 / 步骤 / 场景…").Changed() {
-				a.globalSearch = search
-				a.stepSearch = search
-			}
+			ui.SearchField(c, &a.globalSearch).Placeholder("搜索场景 / 步骤 / URL…").
+				Tooltip("过滤场景名、步骤名、类型与 URL（"+searchKey+"）").
+				FocusBind(&a.focusTarget, a.focusSearchValue())
 		})
 		ui.Scroll(c).Grow(1).Padding(2, 8, 10, 8).Children(func() {
 			a.unifiedTree(c, t)

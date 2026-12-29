@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -80,21 +79,19 @@ func (a *App) scenesTreeFolder(c *ui.Context, t *ui.Theme) {
 	if len(paths) == 0 {
 		paths = []string{a.filePath} // 无工作区时显示当前（demo）场景
 	}
+	q := a.searchQuery()
 	for _, path := range paths {
+		name := scenarioNameFromFile(path)
+		if path == a.filePath || (path == "" && a.filePath == "") {
+			name = a.scenario.Name
+		}
+		if q != "" && !sceneMatchesSearch(name, q) && !a.sceneHasMatchingStep(path, q) {
+			continue
+		}
 		a.sceneTreeFolder(c, t, path)
 	}
 	// 「新建场景」入口已移到「资源管理器」标题栏右侧，与折叠按钮并排，
 	// 不再夹在场景列表中间，避免与步骤/场景节点混在一起。
-}
-
-// stepMatchesSearch 判断步骤是否命中侧栏搜索词（名称或类型，忽略大小写与前后空白）。
-func stepMatchesSearch(step *model.Step, q string) bool {
-	q = strings.ToLower(strings.TrimSpace(q))
-	if q == "" {
-		return true
-	}
-	return strings.Contains(strings.ToLower(step.Name), q) ||
-		strings.Contains(strings.ToLower(string(step.Type)), q)
 }
 
 // sceneTreeFolder 单个场景文件夹节点：点箭头展开步骤，点其中的步骤即切换场景并编辑。
@@ -131,11 +128,15 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 		a.applySceneOps(path, isCurrent, &ops)
 		return
 	}
-	q := strings.ToLower(strings.TrimSpace(a.stepSearch))
+	q := a.searchQuery()
+	stepQ := q
+	if sceneMatchesSearch(name, q) {
+		stepQ = "" // 场景名命中时展示该场景全部步骤
+	}
 	shown := 0
 	for i := range steps {
 		step := &steps[i]
-		if !stepMatchesSearch(step, q) {
+		if !stepMatchesSearch(step, stepQ) {
 			continue
 		}
 		row := a.sceneStepRow(c, t, path, i, step, isCurrent, &ops)
@@ -151,7 +152,7 @@ func (a *App) sceneTreeFolder(c *ui.Context, t *ui.Theme, path string) {
 	a.applySceneOps(path, isCurrent, &ops)
 	if shown == 0 {
 		text := "  （空场景，点下方 ＋ 新建步骤）"
-		if q != "" {
+		if stepQ != "" {
 			text = "  没有匹配的步骤"
 		}
 		ui.Text(c, text).FontSize(fs(10)).TextColor(t.TextMuted).Padding(4)

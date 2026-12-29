@@ -54,6 +54,10 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 		ui.Column(c).Gap(8).Padding(10, 14, 8, 14).Children(func() {
 			// ① 元信息行
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				// 编辑态按 Escape 取消，不改步骤名（Enter 提交由 TextInput.Submitted 处理）。
+				if a.stepNameEditing && c.Shortcut(0, ui.KeyEscape) {
+					a.cancelStepNameEdit()
+				}
 				if a.stepNameEditing {
 					// 编辑态：短输入框 + 确认/取消。
 					ti := ui.TextInput(c, &a.stepNameBuf).Width(180).FontSize(fs(13)).Bold()
@@ -72,8 +76,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					}
 					nt.Tooltip("双击重命名步骤")
 					if nt.DoubleClicked() {
-						a.stepNameEditing = true
-						a.stepNameBuf = step.Name
+						a.beginStepNameEdit(step)
 					}
 				}
 				// 类型徽标放在名称之后。
@@ -84,8 +87,8 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					if treeIconButton(c, t, "namecommit", iconCheck, "保存名称", t.Success, 26).Clicked() {
 						a.commitStepName(step)
 					}
-					if treeIconButton(c, t, "namecancel", iconClose, "取消", t.TextMuted, 26).Clicked() {
-						a.stepNameEditing = false
+					if treeIconButton(c, t, "namecancel", iconClose, "取消 (Esc)", t.TextMuted, 26).Clicked() {
+						a.cancelStepNameEdit()
 					}
 				}
 				ui.Spacer(c)
@@ -107,7 +110,8 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					}
 					ui.TextInput(c, &step.URL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1)
 					a.varInsertButton(c, t, &step.URL, collectVarNames(a.scenario))
-					if iconTextButton(c, t, "stepsend", iconPlay, "发送", "用当前步骤配置发送请求，响应显示在下方", true, a.debugSending).Clicked() {
+					_, _, _, sendKey, _ := shortcutHints()
+					if iconTextButton(c, t, "stepsend", iconPlay, "发送", "用当前步骤配置发送请求，响应显示在下方（"+sendKey+"）", true, a.debugSending).Clicked() {
 						a.debugStep(step)
 					}
 				})
@@ -126,7 +130,11 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 			ui.Spacer(c)
 			if dirtyCount > 0 {
 				ui.Text(c, "调试区已修改").FontSize(fs(10)).TextColor(t.Success).
-					Tooltip("调试区内容相对步骤定义有改动，可点标签圆点查看或同步")
+					Tooltip("当前步骤相对上次保存/确认有改动，绿色圆点标出对应标签")
+				if ui.Button(c, "确认修改").FontSize(fs(10)).Padding(2, 6).Radius(4).
+					Tooltip("确认当前步骤的改动并清除绿色圆点标记（不影响其它步骤）").Clicked() {
+					a.confirmStepDirty(step)
+				}
 			}
 			if isReq {
 				if dirtyCount > 0 {
@@ -156,12 +164,28 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 	})
 }
 
+// beginStepNameEdit 进入步骤名内联编辑（双击或右键「重命名步骤」）。
+func (a *App) beginStepNameEdit(step *model.Step) {
+	if step == nil {
+		return
+	}
+	a.stepNameEditing = true
+	a.stepNameBuf = step.Name
+}
+
+// cancelStepNameEdit 取消步骤名内联编辑（Escape 或点✕），丢弃缓冲改动。
+func (a *App) cancelStepNameEdit() {
+	a.stepNameEditing = false
+	a.stepNameBuf = ""
+}
+
 // commitStepName 提交中央顶部的步骤名内联编辑（回车或点✓）。
 func (a *App) commitStepName(step *model.Step) {
 	if n := strings.TrimSpace(a.stepNameBuf); n != "" {
 		step.Name = n
 	}
 	a.stepNameEditing = false
+	a.stepNameBuf = ""
 }
 
 // debugPanel 接口调试面板：上半请求配置，下半响应展示。

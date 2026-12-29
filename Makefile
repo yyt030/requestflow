@@ -78,6 +78,7 @@ test-race:
 # REG-UI-003 (v1.43.0): 右键菜单跨场景复制/剪切/粘贴，见 ui/app_clipboard_test.go。
 # REG-UI-004 (全量回归补齐): 步骤名双击编辑与侧栏搜索过滤，见 ui/app_input_regression_test.go。
 # REG-UI-005/006 (v1.43.4): 主区窄窗口布局错位与相对 URL 错误引导，见 ui/app_editor_responsive_test.go。
+# REG-UI-007~012 (v1.43.5): Escape 取消编辑、保存状态语义、JSONPath 占位、搜索范围、数据预览、菜单入口，见 ui/app_polish_regression_test.go。
 regress:
 	@echo ">> 回归案例 REG-UI-001（Headers/Params 输入框逐字输入）"
 	$(GO) test ./ui/ -run 'TestRequestHeadersTextInputPersists|TestReqTextBufIsolatedByStepAndTab' -count=1
@@ -89,6 +90,8 @@ regress:
 	$(GO) test ./ui/ -run 'TestStepNameDoubleClickCommit|TestSidebarStepSearchMatches' -count=1
 	@echo ">> 回归案例 REG-UI-005/006（主区窄窗口与相对 URL 提示）"
 	$(GO) test ./ui/ -run 'TestEditorMainWidthAndCompact|TestEditorNarrowHidesHintsAndKeepsTabsAligned|TestRelativeURLHint' -count=1
+	@echo ">> 回归案例 REG-UI-007~012（编辑退出/保存状态/搜索/预览/菜单入口）"
+	$(GO) test ./ui/ -run 'TestStepNameEscapeCancelAndRenameMenu|TestSaveStatusSemantics|TestJSONPathPlaceholderAndSearchScope|TestDataPreviewBeforeRun|TestMenuEntriesDiscoverable|TestShortcutHintsVariableSourceAndConfirmDirty' -count=1
 	@echo ">> 回归案例（引擎流程回归）"
 	$(GO) test ./engine/ -run 'TestRegression_' -count=1
 

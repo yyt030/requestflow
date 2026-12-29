@@ -36,10 +36,14 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 
 		// ── 全局搜索：过滤左侧导航列表（窄窗口隐藏/缩窄）──
 		if sw := toolbarSearchWidth(m); sw > 0 {
-			ui.SearchField(c, &a.globalSearch).Placeholder("全局搜索…").Width(sw)
+			_, _, searchKey, _, _ := shortcutHints()
+			ui.SearchField(c, &a.globalSearch).Placeholder("搜索场景 / 步骤 / URL…").
+				Tooltip("过滤场景名、步骤名、类型与 URL（"+searchKey+" 聚焦）").
+				Width(sw).FocusBind(&a.focusTarget, focusTarget("global"))
 		}
 
 		// ── 文件组：新建 / 打开 / 保存（统一图标按钮，等高对齐） ──
+		saveKey, runKey, _, _, reportKey := shortcutHints()
 		toolbarGroup(c, t, func() {
 			if toolbarIconButton(c, t, "new", iconNew, "新建场景", t.Text).Clicked() {
 				a.newScenario()
@@ -47,7 +51,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 			if toolbarIconButton(c, t, "open", iconOpen, "打开场景", t.Text).Clicked() {
 				a.openScenario()
 			}
-			if toolbarIconButton(c, t, "save", iconSave, "保存场景", t.Text).Clicked() {
+			if toolbarIconButton(c, t, "save", iconSave, "保存场景（"+saveKey+"）", t.Text).Clicked() {
 				a.saveScenario()
 			}
 		})
@@ -81,7 +85,8 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 				}
 			})
 			dataBtn := ui.ButtonBase(c.Key("data")).Height(30).Padding(0, 10).Radius(6).
-				Tooltip("用 CSV/JSON 数据逐行运行场景").AlignItems(ui.Center).Cursor(ui.CursorPointer)
+				Tooltip("用 CSV/JSON 数据逐行运行场景（先预览列名与前 5 行，确认后再运行）").
+				AlignItems(ui.Center).Cursor(ui.CursorPointer)
 			if dataBtn.Hovered() {
 				dataBtn.Background(t.SurfaceHover).Border(1, t.Border)
 			} else {
@@ -118,6 +123,7 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 				a.stop()
 			}
 			runBtn := ui.ButtonBase(c.Key("run")).Height(30).Padding(0, 12).Radius(6).
+				Tooltip("一键运行整个场景（" + runKey + "）").
 				AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(a.running)
 			if a.running {
 				runBtn.Background(t.Accent.Mix(t.Surface, 0.6))
@@ -152,7 +158,11 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 				if m.Item("请求历史").Chosen() {
 					a.openHistory()
 				}
-				if m.Item("导出测试报告").Disabled(a.lastResult == nil && len(a.dataResults) == 0).Chosen() {
+				reportLabel := "导出测试报告（" + reportKey + "）"
+				if a.lastResult == nil && len(a.dataResults) == 0 {
+					reportLabel = "导出测试报告（先运行场景后可用）"
+				}
+				if m.Item(reportLabel).Disabled(a.lastResult == nil && len(a.dataResults) == 0).Chosen() {
 					a.exportReport()
 				}
 				m.Separator()

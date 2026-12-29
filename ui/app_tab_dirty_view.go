@@ -51,9 +51,25 @@ func (a *App) refreshTabBaseline() {
 	}
 }
 
-// dirtyDotView 在 dirty 标签名后画一个绿色圆点，标记该标签内容被改过。
+// dirtyDotView 在 dirty 标签名后画一个绿色圆点，标记该标签内容相对基线被改过。
 func dirtyDotView(c *ui.Context, t *ui.Theme) {
-	ui.Text(c, "•").FontSize(fs(12)).TextColor(t.Success).Tooltip("此标签内容已修改，未保存")
+	ui.Text(c, "•").FontSize(fs(12)).TextColor(t.Success).
+		Tooltip("此标签内容相对上次保存/确认有改动，点标签行「确认修改」可清除标记")
+}
+
+// confirmStepDirty 把当前步骤各标签的指纹记为新基线，
+// 清除绿点与「调试区已修改」提示（不影响其它步骤）。
+func (a *App) confirmStepDirty(step *model.Step) {
+	if a.tabDirty == nil {
+		a.tabDirty = map[string]string{}
+	}
+	tabs := stepTabNames(step)
+	if step.Type == model.StepRequest {
+		tabs = append(tabs, "常规")
+	}
+	for _, tab := range tabs {
+		a.tabDirty[tabKey(step, tab)] = tabFingerprint(step, tab)
+	}
 }
 
 // tabBarWithDots 用 TabsBase 自定义渲染标签栏：选中态保留主题外观，

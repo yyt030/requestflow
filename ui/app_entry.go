@@ -71,6 +71,9 @@ func Run() {
 }
 
 func (a *App) view(c *ui.Context) {
+	a.registerShortcuts(c)
+	// 顶栏与侧栏共用同一搜索真相源，避免双框各自维护导致过滤结果不一致。
+	a.stepSearch = a.globalSearch
 	// 帧首执行上一帧右键菜单记录的剪贴板操作（ContextMenu 的 Chosen 在菜单关闭后报告，
 	// 此时不在树遍历中，改模型安全）。
 	a.flushClipPending()
@@ -98,6 +101,10 @@ func (a *App) view(c *ui.Context) {
 			a.templateWizard(c, t)
 		})
 		a.sidebarModals(c, t)
+		// 数据驱动预览确认：选完文件先展示列名与前 5 行，确认后才运行。
+		ui.Modal(c, &a.dataPreview.open, func() {
+			a.dataPreviewModal(c, t)
+		})
 	})
 }
 

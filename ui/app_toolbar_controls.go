@@ -40,7 +40,7 @@ func (a *App) workspaceEnvControls(c *ui.Context, t *ui.Theme, m toolbarMode) {
 		envName = "无环境"
 	}
 	envBtn := ui.ButtonBase(c.Key("env")).Height(30).Padding(0, 10).Radius(6).
-		Tooltip("环境：" + envName).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+		Tooltip("环境：" + envName + "（可切换 / 新建 / 管理环境变量）").AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	if envBtn.Hovered() {
 		envBtn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {
@@ -66,6 +66,15 @@ func (a *App) workspaceEnvControls(c *ui.Context, t *ui.Theme, m toolbarMode) {
 				a.scenario.ActiveEnv = env
 				a.log("已切换到环境：" + env)
 			}
+		}
+		m.Separator()
+		if m.Item("新建环境…").Chosen() {
+			a.openEnvCreate()
+		}
+		if m.Item("管理环境变量…").Chosen() {
+			a.drawerOpen = true
+			a.drawerSection = 0
+			a.log("已打开辅助面板 → 环境变量")
 		}
 	})
 }

@@ -110,7 +110,7 @@ func regenerateStepIDs(s *model.Step) {
 // ContextMenu 的 Chosen() 在菜单关闭后的帧才报告，若此时直接改模型会与遍历冲突，
 // 且局部 ops 已过期。故统一记录到 App 级字段，在 view() 帧首执行。
 type clipPendingOp struct {
-	op   string // copy | cut | pasteBefore | pasteAfter | pasteStart | pasteEnd
+	op   string // copy | cut | pasteBefore | pasteAfter | pasteStart | pasteEnd | rename
 	path string
 	idx  int
 }
@@ -136,12 +136,32 @@ func (a *App) flushClipPending() {
 		a.pasteSteps(p.path, 0)
 	case "pasteEnd":
 		a.pasteSteps(p.path, len(a.sceneSteps(p.path)))
+	case "rename":
+		a.renameStepFromMenu(p.path, p.idx)
 	}
+}
+
+// renameStepFromMenu 从右键菜单进入步骤名内联编辑（无需双击），
+// 非当前场景先切换过去，避免出现编辑态串到别的步骤。
+func (a *App) renameStepFromMenu(path string, idx int) {
+	if path != a.filePath && !(path == "" && a.filePath == "") {
+		a.switchWorkspaceScene(path)
+	}
+	steps := a.sceneSteps(path)
+	if idx < 0 || idx >= len(steps) {
+		return
+	}
+	a.selectStep(idx)
+	a.beginStepNameEdit(&steps[idx])
 }
 
 // stepContextMenu 步骤行的右键菜单：复制/剪切/粘贴到上下方。
 // 只记录意图到 App 级 pending，帧首统一执行（immediate-mode 约束）。
 func (a *App) stepContextMenu(m *ui.Menu, path string, idx int) {
+	if m.Item("重命名步骤").Chosen() {
+		a.clipPending = &clipPendingOp{op: "rename", path: path, idx: idx}
+	}
+	m.Separator()
 	if m.Item("复制步骤").Chosen() {
 		a.clipPending = &clipPendingOp{op: "copy", path: path, idx: idx}
 	}

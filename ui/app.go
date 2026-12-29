@@ -18,6 +18,8 @@ type App struct {
 	win      *mygo.Window
 	scenario *model.Scenario
 	filePath string
+	// savedFingerprint 最近一次载入/保存时的场景内容指纹，用于状态栏判断是否未落盘。
+	savedFingerprint string
 
 	// 统一侧栏树：各场景 / History 合为一棵可展开树。
 	// treeTopExpanded 记录顶层分组展开态；sceneExpanded 按场景路径记录场景文件夹展开态；
@@ -42,6 +44,11 @@ type App struct {
 	dataResults   []engine.DatasetResult // 迭代结果
 	dataRunning   bool
 	showDataPanel bool
+	dataPreview   dataPreviewState // 选文件后的预览确认，避免误选即运行
+
+	// Ctrl+F 搜索框聚焦请求（FocusBind 目标）
+	focusTarget    focusTarget
+	focusSearchSeq int
 
 	// 编辑器临时缓冲（避免每帧写入模型）
 	editName   string

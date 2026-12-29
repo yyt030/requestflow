@@ -9,6 +9,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// jsonPathPlaceholder 短占位确保在 240px 输入框内完整可见，保留「原文本不变」关键说明。
+const jsonPathPlaceholder = "如 data.id（原文本不变）"
+
 // debugPanel 接口调试面板：上半请求配置，下半响应展示。
 func (a *App) debugPanel(c *ui.Context, t *ui.Theme) {
 	ui.SplitVerticalPercent(c, &a.splitDebug, func() {
@@ -134,7 +137,8 @@ func (a *App) debugResponseArea(c *ui.Context, t *ui.Theme) {
 				if a.respBodyMode != 2 {
 					ui.Box(c).Width(1).Height(14).Background(t.Border.Mix(t.Surface, 0.2)).Margin(0, 0, 0, 4)
 					ui.Text(c, "JSONPath").FontSize(fs(10)).TextColor(t.TextMuted)
-					ui.TextInput(c, &a.respJSONPath).Placeholder("输入路径，右侧实时展示结果，原文本不变").Width(240)
+					ui.TextInput(c, &a.respJSONPath).Placeholder(jsonPathPlaceholder).
+						Tooltip("输入 JSONPath 表达式，右侧实时显示提取结果；响应原文本不会被修改").Width(240)
 				} else {
 					ui.Text(c, "十六进制转储：偏移 | 字节(16/行) | ASCII；不可打印字节显示为 .").FontSize(fs(10)).TextColor(t.TextMuted)
 				}
