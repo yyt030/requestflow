@@ -123,8 +123,11 @@ type App struct {
 	debugReqTab       int // 0=Params 1=Headers 2=Body 3=Auth（Postman 风格子标签）
 	debugResult       *engine.DebugResult
 	debugSending      bool
-	splitDebug        float32
-	tcpDebug          tcpDebugState // TCP 步骤单步调试状态（详见 app_debug_tcp.go）
+	// debugCSV 单步调试跨次发送保留的 CSV 读取进度：每次点击发送重新生成报文，
+	// ${__CSVRead} 依次取下一行（读完循环）；切换/新建场景或点击「重置」时清空。
+	debugCSV   *engine.CSVProgress
+	splitDebug float32
+	tcpDebug   tcpDebugState // TCP 步骤单步调试状态（详见 app_debug_tcp.go）
 
 	// 调试面板文本框高度（可拖拽调整）
 	headersHeight float32

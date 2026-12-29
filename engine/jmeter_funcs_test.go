@@ -186,3 +186,41 @@ func TestJmeterFuncConcurrentRender(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// 同一次发送（渲染事务）内时间固定，跨发送重新取当前时间。
+func TestJmeterTimeFrozenWithinBatch(t *testing.T) {
+	c := NewContext(nil)
+	end := c.BeginRenderBatch()
+	t1 := c.Render("${__time(HH:mm:ss.SSS)}")
+	time.Sleep(30 * time.Millisecond)
+	t2 := c.Render("${__time(HH:mm:ss.SSS)}")
+	end()
+	if t1 != t2 {
+		t.Errorf("同一次发送内时间应一致：%q != %q", t1, t2)
+	}
+	end2 := c.BeginRenderBatch()
+	t3 := c.Render("${__time(HH:mm:ss.SSS)}")
+	end2()
+	if t3 == t2 {
+		t.Errorf("新的发送应重新取时间，仍为 %q", t3)
+	}
+}
+
+// 共享 CSVProgress 时，事务内多次读取同一行，事务结束后推进；读完循环。
+func TestJmeterCSVProgressSharedWithinBatch(t *testing.T) {
+	dir := t.TempDir()
+	p := writeCSV(t, dir, "u.csv", "n\na\nb\n")
+	c := NewContext(nil)
+	c.SetCSVProgress(NewCSVProgress())
+	expr := "${__CSVRead(" + p + ",0)}"
+	send := func() string {
+		end := c.BeginRenderBatch()
+		defer end()
+		return c.Render(expr) + "|" + c.Render(expr)
+	}
+	for i, want := range []string{"a|a", "b|b", "a|a"} {
+		if got := send(); got != want {
+			t.Fatalf("第 %d 次发送 = %q, want %q", i+1, got, want)
+		}
+	}
+}

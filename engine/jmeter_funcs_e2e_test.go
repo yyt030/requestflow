@@ -139,3 +139,62 @@ func TestRunJmeterTimeAndRandomInBody(t *testing.T) {
 		t.Errorf("Body 随机数异常: %s", bodies[0])
 	}
 }
+
+// 单步调试连续点击发送：每次重新生成报文，CSV 依次取下一行；重置后回到首行。
+// 场景运行不传进度，始终从首行开始。
+func TestDebugJmeterCSVProgressAcrossSends(t *testing.T) {
+	var mu sync.Mutex
+	var users, bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		users = append(users, r.Header.Get("X-User"))
+		bodies = append(bodies, string(b))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{}`)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	writeCSV(t, dir, "users.csv", "name,age\nalice,18\nbob,20\n")
+	progress := NewCSVProgress()
+	mkReq := func(p *CSVProgress) DebugRequest {
+		return DebugRequest{
+			Method:      "POST",
+			URL:         srv.URL + "/u",
+			Headers:     map[string]string{"X-User": "${__CSVRead(users.csv,0)}"},
+			Body:        `{"user":"${__CSVRead(users.csv,0)}","age":"${__CSVRead(users.csv,1)}"}`,
+			BaseDir:     dir,
+			CSVProgress: p,
+		}
+	}
+	send := func(p *CSVProgress) {
+		t.Helper()
+		if res := Debug(mkReq(p), nil); !res.OK {
+			t.Fatalf("发送失败: %s", res.Err)
+		}
+	}
+	send(progress) // alice
+	if progress.Files() != 1 {
+		t.Errorf("用过 1 个 CSV 文件，进度记录数 = %d", progress.Files())
+	}
+	progress.Reset()
+	send(progress) // 重置后重新从首行：alice
+	send(progress) // 下一次：bob
+	send(nil)      // 不带进度（场景运行）：从首行开始：alice
+
+	mu.Lock()
+	defer mu.Unlock()
+	wantUsers := []string{"alice", "alice", "bob", "alice"}
+	if strings.Join(users, ",") != strings.Join(wantUsers, ",") {
+		t.Errorf("连续发送读取 = %v, want %v", users, wantUsers)
+	}
+	// 同一次发送内请求头与请求体取同一行
+	if !strings.Contains(bodies[2], `"user":"bob"`) || !strings.Contains(bodies[2], `"age":"20"`) {
+		t.Errorf("第 3 次发送请求体应与第 2 行一致: %s", bodies[2])
+	}
+	if !strings.Contains(bodies[0], `"user":"alice"`) || !strings.Contains(bodies[0], `"age":"18"`) {
+		t.Errorf("第 1 次发送请求体应与第 1 行一致: %s", bodies[0])
+	}
+}

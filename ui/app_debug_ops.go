@@ -89,6 +89,11 @@ func (a *App) doDebugSend() {
 		InsecureTLS:      a.debugInsecure,
 		BaseDir:          baseDirOf(a.filePath),
 	}
+	// 每次点击发送都重新渲染报文：时间/随机取新值；CSV 通过共享进度依次取下一行。
+	if a.debugCSV == nil {
+		a.debugCSV = engine.NewCSVProgress()
+	}
+	req.CSVProgress = a.debugCSV
 	a.debugSending = true
 	a.debugResult = nil
 	go func() {
@@ -112,6 +117,26 @@ func (a *App) doDebugSend() {
 			}
 		})
 	}()
+}
+
+// debugSendCurrent 发送当前编辑器中的请求：先同步步骤的最新字段再发送，
+// 保证 Ctrl+Enter 与点击「发送」一致——每次都用当前配置重新渲染、重新生成报文内容。
+func (a *App) debugSendCurrent() {
+	if a.selectedStep >= 0 && a.selectedStep < len(a.scenario.Steps) {
+		if step := &a.scenario.Steps[a.selectedStep]; step.Type == model.StepRequest {
+			a.debugStep(step)
+			return
+		}
+	}
+	a.doDebugSend()
+}
+
+// resetDebugCSV 清空单步调试的 CSV 读取进度，使下次发送重新从首行读取。
+// 场景运行时每次运行都会新建上下文，不受此进度影响。
+func (a *App) resetDebugCSV() {
+	if a.debugCSV != nil {
+		a.debugCSV.Reset()
+	}
 }
 
 // syncStepToDebug 把 request 步骤的请求配置同步为一次发送的快照。

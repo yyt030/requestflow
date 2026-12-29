@@ -49,7 +49,7 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				ui.Box(c).Width(6).Height(30).Radius(3).Background(methodColor(method))
 				ui.Select(c, &a.debugMethod, []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"}).Width(96)
 				ui.TextInput(c, &a.debugURL).Placeholder("{{baseUrl}}/path 或完整 URL").Grow(1).Height(30)
-				if iconTextButton(c, t, "send", iconPlay, "发送", "发送当前请求", true, a.debugSending).Clicked() {
+				if iconTextButton(c, t, "send", iconPlay, "发送", "发送当前请求（{{变量}} 与动态函数每次发送重新生成）", true, a.debugSending).Clicked() {
 					a.doDebugSend()
 				}
 			})
@@ -58,6 +58,14 @@ func (a *App) debugRequestArea(c *ui.Context, t *ui.Theme) {
 				ui.Text(c, "超时(秒)").FontSize(fs(10)).TextColor(t.TextMuted)
 				ui.TextInput(c, &a.debugTimeout).Width(60)
 				ui.Checkbox(c, &a.debugInsecure, "跳过 TLS 校验")
+				// 用过 ${__CSVRead} 后提供重置入口：单步调试连续发送会依次取下一行。
+				if a.debugCSV != nil && a.debugCSV.Files() > 0 {
+					ui.Spacer(c)
+					if ui.Button(c, "重置 CSV 游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
+						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行，读完回到首行；点击后下次发送重新从首行读取（场景运行不受影响）").Clicked() {
+						a.resetDebugCSV()
+					}
+				}
 			})
 		})
 		// 配置子标签（Postman：Params / Headers / Body / Authorization）。

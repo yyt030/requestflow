@@ -141,6 +141,14 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					// 两段提示之间留间距，避免连成「已修改支持 {{变量}}」病句。
 					ui.Box(c).Width(12).Height(1)
 				}
+				// 用过 ${__CSVRead} 后提供重置入口：调试发送每次重新生成报文，CSV 依次取下一行。
+				if a.debugCSV != nil && a.debugCSV.Files() > 0 {
+					if ui.Button(c, "重置 CSV 游标").FontSize(fs(10)).Padding(2, 6).Radius(4).
+						Tooltip("调试时每次发送都会重新生成报文内容：${__CSVRead} 依次取下一行，读完回到首行；点击后下次发送重新从首行读取（场景运行不受影响）").Clicked() {
+						a.resetDebugCSV()
+					}
+					ui.Box(c).Width(12).Height(1)
+				}
 				ui.Text(c, "支持 {{变量}} 与 ${__函数} · 下方为调试响应").FontSize(fs(10)).TextColor(t.TextMuted)
 			}
 		})

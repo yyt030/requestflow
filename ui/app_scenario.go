@@ -21,6 +21,7 @@ func (a *App) newScenario() {
 func (a *App) applyTemplate(tpl ScenarioTemplate) {
 	a.scenario = tpl.Build()
 	a.reqTextBufs = nil
+	a.debugCSV = nil // 新场景：CSV 读取进度从首行重新开始
 	a.selectedStep = -1
 	a.mainTab = 0
 	a.resetResult()
@@ -81,6 +82,7 @@ func (a *App) applyLoadedScenario(sc *model.Scenario, path string) {
 	a.filePath = path
 	a.markScenarioSaved()
 	a.reqTextBufs = nil
+	a.debugCSV = nil // 切换场景：CSV 读取进度从首行重新开始
 	a.selectedStep = -1
 	a.showImport = false
 	// 请求字段内联在步骤中即真相源；打开场景不从集合覆盖，也不自动迁移。

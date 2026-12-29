@@ -40,6 +40,9 @@ type DebugRequest struct {
 	TimeoutSec       int    // <=0 时默认 30 秒
 	InsecureTLS      bool   // 跳过 TLS 证书校验
 	BaseDir          string // 相对 CSV 路径的基准目录（场景文件所在目录）
+	// CSVProgress 跨多次调试发送共享的 CSV 读取进度；nil 表示每次发送都从首行开始。
+	// 单步调试传入同一实例，使每次点击发送重新生成报文时 CSV 依次取下一行。
+	CSVProgress *CSVProgress
 }
 
 // KV 用于有序展示 header/cookie。
@@ -86,7 +89,10 @@ func Debug(req DebugRequest, vars map[string]string) *DebugResult {
 	if req.BaseDir != "" {
 		ctx.SetBaseDir(req.BaseDir)
 	}
-	end := ctx.BeginRenderBatch() // 同一次请求内头/体 CSVRead 共享同一行
+	if req.CSVProgress != nil {
+		ctx.SetCSVProgress(req.CSVProgress)
+	}
+	end := ctx.BeginRenderBatch() // 同一次请求内头/体 CSVRead 共享同一行、时间函数取同一时刻
 	defer end()
 
 	method := strings.ToUpper(strings.TrimSpace(ctx.Render(req.Method)))

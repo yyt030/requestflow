@@ -26,7 +26,7 @@ func (a *App) registerShortcuts(c *ui.Context) {
 	})
 	c.OnWindowShortcut(ui.Cmd, ui.KeyEnter, func() {
 		if !a.debugSending {
-			a.doDebugSend()
+			a.debugSendCurrent()
 		}
 	})
 	c.OnWindowShortcut(ui.Cmd, ui.KeyE, func() {

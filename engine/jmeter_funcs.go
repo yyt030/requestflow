@@ -134,7 +134,7 @@ func (c *Context) evalJmeterFunc(name, argStr string, depth int) string {
 	}
 	switch strings.ToLower(name) {
 	case "time":
-		return jmeterTime(arg(0))
+		return c.jmeterTime(arg(0))
 	case "randomstring":
 		return jmeterRandomString(arg(0), arg(1))
 	case "csvread":
@@ -148,13 +148,21 @@ func (c *Context) evalJmeterFunc(name, argStr string, depth int) string {
 	return "${__" + name + "(" + argStr + ")}"
 }
 
-// jmeterTime 按 Java SimpleDateFormat 风格格式输出当前时间，缺省为 yyyyMMddHHmmss。
-func jmeterTime(pattern string) string {
+// jmeterTime 按 Java SimpleDateFormat 风格格式输出时间，缺省为 yyyyMMddHHmmss。
+// 一次发送（渲染事务）内固定为事务开始时刻，保证同一次请求的头/体时间一致；
+// 每次新的发送都会重新取当前时间。
+func (c *Context) jmeterTime(pattern string) string {
 	pattern = strings.TrimSpace(pattern)
 	if pattern == "" {
 		pattern = "yyyyMMddHHmmss"
 	}
-	return time.Now().Format(javaDateToGoLayout(pattern))
+	now := time.Now()
+	c.mu.RLock()
+	if c.batch > 0 && !c.batchAt.IsZero() {
+		now = c.batchAt
+	}
+	c.mu.RUnlock()
+	return now.Format(javaDateToGoLayout(pattern))
 }
 
 // javaDateToGoLayout 把常见 Java 日期格式转换为 Go time layout。

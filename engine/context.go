@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Context 保存运行时变量，提供 {{expr}} 模板与 ${__func(...)} 动态函数渲染及表达式求值。
@@ -17,6 +18,9 @@ type Context struct {
 	baseDir string                 // 相对 CSV 路径的基准目录（场景文件所在目录）
 	csv     map[string]*csvTable   // ${__CSVRead} 的文件缓存与行游标
 	batch   int                    // 请求渲染事务嵌套深度
+	batchAt time.Time              // 当前渲染事务的起始时刻：同一请求内时间函数取值一致
+	// progress 跨多次发送共享的 CSV 读取进度（单步调试用）；nil 时每次渲染从首行开始。
+	progress *CSVProgress
 }
 
 func NewContext(initial map[string]string) *Context {
