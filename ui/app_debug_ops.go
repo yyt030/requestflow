@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -13,9 +14,21 @@ import (
 	"requestflow/model"
 )
 
+// baseDirOf 返回场景文件所在目录，供 ${__CSVRead} 解析相对路径。
+func baseDirOf(path string) string {
+	if path == "" {
+		return ""
+	}
+	return filepath.Dir(path)
+}
+
 // relativeURLHint 检查渲染后的 URL 是否为相对路径（以 / 开头且非 //host）。
 // 相对路径不会被自动拼接 baseUrl，返回可操作的修复提示；非相对路径返回空串。
 func relativeURLHint(rawURL string, vars map[string]string) string {
+	// 含动态函数时不做预渲染（避免 ${__CSVRead} 被提前消耗一行），交由发送流程处理。
+	if strings.Contains(rawURL, "${__") {
+		return ""
+	}
 	rendered := engine.NewContext(vars).Render(rawURL)
 	if !strings.HasPrefix(rendered, "/") || strings.HasPrefix(rendered, "//") {
 		return ""
@@ -74,6 +87,7 @@ func (a *App) doDebugSend() {
 		AuthGrantType:    a.debugGrantType,
 		TimeoutSec:       timeout,
 		InsecureTLS:      a.debugInsecure,
+		BaseDir:          baseDirOf(a.filePath),
 	}
 	a.debugSending = true
 	a.debugResult = nil

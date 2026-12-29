@@ -80,13 +80,13 @@ func TestEditorNarrowHidesHintsAndKeepsTabsAligned(t *testing.T) {
 			t.Errorf("窄主区标签 %q 的 y=%.0f 与首标签 y=%.0f 不一致（整行被撑高）", name, e.Y, firstY)
 		}
 	}
-	if _, ok := narrow.Find("支持 {{变量}} · 下方为调试响应"); ok {
+	if _, ok := narrow.Find("支持 {{变量}} 与 ${__函数} · 下方为调试响应"); ok {
 		t.Error("窄主区应隐藏提示，避免竖排撑高整行")
 	}
 
 	// 宽主区：提示正常显示，且与标签同一行。
 	wide := render(280)
-	hint, ok := wide.Find("支持 {{变量}} · 下方为调试响应")
+	hint, ok := wide.Find("支持 {{变量}} 与 ${__函数} · 下方为调试响应")
 	if !ok {
 		t.Fatal("宽主区应显示提示")
 	}

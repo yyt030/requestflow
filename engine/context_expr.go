@@ -131,9 +131,23 @@ func splitArgs(s string) []string {
 	var out []string
 	depth := 0
 	start := 0
+	var quote byte
 	runes := []rune(s)
-	for i, r := range runes {
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
+		if quote != 0 {
+			if r == '\\' && i+1 < len(runes) {
+				i++
+				continue
+			}
+			if byte(r) == quote {
+				quote = 0
+			}
+			continue
+		}
 		switch r {
+		case '\'', '"':
+			quote = byte(r)
 		case '(', '[', '{':
 			depth++
 		case ')', ']', '}':

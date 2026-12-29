@@ -79,7 +79,7 @@ func bodyEditor(c *ui.Context, t *ui.Theme, bodyType *string, body *string, form
 			})
 			break
 		}
-		hint := "支持 {{变量}}；JSON 会自动设 Content-Type。"
+		hint := "支持 {{变量}} 与动态函数 ${__time(yyyyMMdd)}、${__RandomString(4,0123456789)}、${__CSVRead(file,0)}；JSON 会自动设 Content-Type。"
 		if bt == "binary" {
 			hint = "内联填写请求体文本；如需从文件读取请切换内容来源为「从文件读取」。"
 		}

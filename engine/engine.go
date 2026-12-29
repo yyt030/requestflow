@@ -82,6 +82,13 @@ func NewEngine(sc *model.Scenario, onEvent func(Event)) *Engine {
 	}
 }
 
+// SetBaseDir 设置相对 CSV 路径的基准目录（场景文件所在目录），供 ${__CSVRead} 使用。
+func (e *Engine) SetBaseDir(dir string) {
+	if e != nil && e.ctx != nil {
+		e.ctx.SetBaseDir(dir)
+	}
+}
+
 // mergeEnvVariables 合并全局变量与当前激活环境的变量，环境变量优先。
 
 // mergeEnvVariables 合并全局变量与当前激活环境的变量，环境变量优先。

@@ -32,6 +32,7 @@ func (e *Engine) runRequest(step model.Step) error {
 	if err := e.runStepScript(step.PreScript, step, e.lastResp, "Pre-request"); err != nil {
 		return err
 	}
+	end := e.ctx.BeginRenderBatch() // 同一次请求内头/体 CSVRead 共享同一行
 	method := e.ctx.Render(step.Method)
 	rawURL := e.ctx.Render(step.URL)
 	if !strings.HasPrefix(rawURL, "http://") && !strings.HasPrefix(rawURL, "https://") {
@@ -72,6 +73,7 @@ func (e *Engine) runRequest(step model.Step) error {
 		})
 	}
 
+	end() // 请求字段渲染完毕，推进 CSV 行游标
 	e.emit("log", step.ID, step.Name, fmt.Sprintf("%s %s", method, rawURL))
 	resp, err := e.http.DoRequest(&reqStep, method, rawURL, headers, query)
 	if err != nil {

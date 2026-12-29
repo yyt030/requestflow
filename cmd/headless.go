@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"requestflow/engine"
 	"requestflow/logger"
@@ -29,7 +30,11 @@ func runHeadless(path, dataFile, reportPath string) {
 	if dataFile != "" {
 		datasetRes, allOK = runDataset(&sc, dataFile)
 	} else {
-		singleRes = engine.NewEngine(&sc, emit).Run()
+		eng := engine.NewEngine(&sc, emit)
+		if dir := filepath.Dir(path); dir != "" {
+			eng.SetBaseDir(dir)
+		}
+		singleRes = eng.Run()
 		allOK = singleRes.OK
 		b, _ := json.MarshalIndent(singleRes.Vars, "", "  ")
 		fmt.Println("执行成功，最终变量:")

@@ -127,6 +127,7 @@ func (a *App) run() {
 			}
 			mygo.RunOnMain(func() { a.log(msg) })
 		})
+		eng.SetBaseDir(baseDirOf(a.filePath))
 		a.setEngine(eng)
 		res := eng.Run()
 		mygo.RunOnMain(func() {

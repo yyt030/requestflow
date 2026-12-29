@@ -79,6 +79,7 @@ test-race:
 # REG-UI-004 (全量回归补齐): 步骤名双击编辑与侧栏搜索过滤，见 ui/app_input_regression_test.go。
 # REG-UI-005/006 (v1.43.4): 主区窄窗口布局错位与相对 URL 错误引导，见 ui/app_editor_responsive_test.go。
 # REG-UI-007~012 (v1.43.5): Escape 取消编辑、保存状态语义、JSONPath 占位、搜索范围、数据预览、菜单入口，见 ui/app_polish_regression_test.go。
+# REG-FUNC-001 (v1.44.0): 请求头/体动态函数 ${__time}/${__RandomString}/${__CSVRead}，见 engine/jmeter_funcs*_test.go。
 regress:
 	@echo ">> 回归案例 REG-UI-001（Headers/Params 输入框逐字输入）"
 	$(GO) test ./ui/ -run 'TestRequestHeadersTextInputPersists|TestReqTextBufIsolatedByStepAndTab' -count=1
@@ -94,6 +95,8 @@ regress:
 	$(GO) test ./ui/ -run 'TestStepNameEscapeCancelAndRenameMenu|TestSaveStatusSemantics|TestJSONPathPlaceholderAndSearchScope|TestDataPreviewBeforeRun|TestMenuEntriesDiscoverable|TestShortcutHintsVariableSourceAndConfirmDirty' -count=1
 	@echo ">> 回归案例（引擎流程回归）"
 	$(GO) test ./engine/ -run 'TestRegression_' -count=1
+	@echo ">> 回归案例 REG-FUNC-001（动态函数 time/RandomString/CSVRead）"
+	$(GO) test ./engine/ -run 'TestJmeter|TestDebugJmeterFuncs|TestRunJmeter' -count=1
 
 vet:
 	@echo ">> go vet"

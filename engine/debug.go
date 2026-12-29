@@ -37,8 +37,9 @@ type DebugRequest struct {
 	AuthClientSecret string
 	AuthScope        string
 	AuthGrantType    string
-	TimeoutSec       int  // <=0 时默认 30 秒
-	InsecureTLS      bool // 跳过 TLS 证书校验
+	TimeoutSec       int    // <=0 时默认 30 秒
+	InsecureTLS      bool   // 跳过 TLS 证书校验
+	BaseDir          string // 相对 CSV 路径的基准目录（场景文件所在目录）
 }
 
 // KV 用于有序展示 header/cookie。
@@ -82,6 +83,11 @@ type DebugResult struct {
 // Debug 执行一次调试请求。vars 用于 {{变量}} 渲染，通常传场景全局变量（含 baseUrl）。
 func Debug(req DebugRequest, vars map[string]string) *DebugResult {
 	ctx := NewContext(vars)
+	if req.BaseDir != "" {
+		ctx.SetBaseDir(req.BaseDir)
+	}
+	end := ctx.BeginRenderBatch() // 同一次请求内头/体 CSVRead 共享同一行
+	defer end()
 
 	method := strings.ToUpper(strings.TrimSpace(ctx.Render(req.Method)))
 	if method == "" {

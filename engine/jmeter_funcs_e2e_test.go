@@ -1,0 +1,141 @@
+package engine
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"requestflow/model"
+)
+
+func TestDebugJmeterFuncsInHeadersAndBody(t *testing.T) {
+	var mu sync.Mutex
+	var gotBody, gotUser, gotDay, gotRand string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		gotBody = string(b)
+		gotUser = r.Header.Get("X-User")
+		gotDay = r.Header.Get("X-Day")
+		gotRand = r.Header.Get("X-Rand")
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"ok":true}`)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	writeCSV(t, dir, "users.csv", "name,age\nalice,18\nbob,20\n")
+	res := Debug(DebugRequest{
+		Method: "POST",
+		URL:    srv.URL + "/submit",
+		Headers: map[string]string{
+			"Content-Type": "application/json",
+			"X-Day":        "${__time(yyyyMMdd)}",
+			"X-Rand":       "${__RandomString(4,0123456789)}",
+			"X-User":       "${__CSVRead(users.csv,0)}",
+		},
+		Body:    `{"user":"${__CSVRead(users.csv,0)}","age":"${__CSVRead(users.csv,1)}","code":"${__RandomString(3,abc)}"}`,
+		BaseDir: dir,
+	}, nil)
+	if !res.OK {
+		t.Fatalf("调试请求失败: %s", res.Err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if gotDay != time.Now().Format("20060102") {
+		t.Errorf("X-Day = %q", gotDay)
+	}
+	if !regexp.MustCompile(`^\d{4}$`).MatchString(gotRand) {
+		t.Errorf("X-Rand 应为 4 位数字，got %q", gotRand)
+	}
+	if gotUser != "alice" {
+		t.Errorf("X-User = %q, want alice", gotUser)
+	}
+	if !strings.Contains(gotBody, `"user":"alice"`) {
+		t.Errorf("Body 与 Header 应读同一行 alice: %s", gotBody)
+	}
+	if !strings.Contains(gotBody, `"age":"18"`) {
+		t.Errorf("Body 应读同一行第 1 列 18: %s", gotBody)
+	}
+	if !regexp.MustCompile(`"code":"[abc]{3}"`).MatchString(gotBody) {
+		t.Errorf("Body 随机串异常: %s", gotBody)
+	}
+}
+
+func TestRunJmeterCSVAdvancesPerStep(t *testing.T) {
+	var mu sync.Mutex
+	var users []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		users = append(users, r.Header.Get("X-User"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{}`)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	writeCSV(t, dir, "users.csv", "name,age\nalice,18\nbob,20\ncarol,22\n")
+
+	mk := func(id, name string) model.Step {
+		s := enabledStep(id, name, model.StepRequest)
+		s.Method = "GET"
+		s.URL = srv.URL + "/u"
+		s.Headers = map[string]string{"X-User": "${__CSVRead(users.csv,0)}"}
+		return s
+	}
+	sc := &model.Scenario{Name: "csv-per-step", Steps: []model.Step{mk("1", "一"), mk("2", "二"), mk("3", "三")}}
+	eng := NewEngine(sc, nil)
+	eng.SetBaseDir(dir)
+	if res := eng.Run(); !res.OK {
+		t.Fatalf("场景运行失败: %v", res.Err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"alice", "bob", "carol"}
+	if strings.Join(users, ",") != strings.Join(want, ",") {
+		t.Errorf("逐步骤读取 = %v, want %v", users, want)
+	}
+}
+
+func TestRunJmeterTimeAndRandomInBody(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		bodies = append(bodies, string(b))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{}`)
+	}))
+	defer srv.Close()
+
+	step := enabledStep("1", "发送", model.StepRequest)
+	step.Method = "POST"
+	step.URL = srv.URL + "/t"
+	step.BodyType = "raw"
+	step.Body = `{"day":"${__time(yyyyMMdd)}","nonce":"${__RandomString(6,0123456789)}"}`
+	sc := &model.Scenario{Name: "func-body", Steps: []model.Step{step}}
+	if res := NewEngine(sc, nil).Run(); !res.OK {
+		t.Fatalf("场景运行失败: %v", res.Err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(bodies) != 1 {
+		t.Fatalf("收到请求数 = %d, want 1", len(bodies))
+	}
+	day := time.Now().Format("20060102")
+	if !strings.Contains(bodies[0], `"day":"`+day+`"`) {
+		t.Errorf("Body 日期未渲染: %s", bodies[0])
+	}
+	if !regexp.MustCompile(`"nonce":"\d{6}"`).MatchString(bodies[0]) {
+		t.Errorf("Body 随机数异常: %s", bodies[0])
+	}
+}

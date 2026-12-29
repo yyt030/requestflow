@@ -141,7 +141,7 @@ func (a *App) editor(c *ui.Context, t *ui.Theme) {
 					// 两段提示之间留间距，避免连成「已修改支持 {{变量}}」病句。
 					ui.Box(c).Width(12).Height(1)
 				}
-				ui.Text(c, "支持 {{变量}} · 下方为调试响应").FontSize(fs(10)).TextColor(t.TextMuted)
+				ui.Text(c, "支持 {{变量}} 与 ${__函数} · 下方为调试响应").FontSize(fs(10)).TextColor(t.TextMuted)
 			}
 		})
 		ui.Divider(c)

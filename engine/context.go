@@ -8,12 +8,15 @@ import (
 	"sync"
 )
 
-// Context 保存运行时变量，提供 {{expr}} 模板渲染与表达式求值。
+// Context 保存运行时变量，提供 {{expr}} 模板与 ${__func(...)} 动态函数渲染及表达式求值。
 // 线程安全，因为脚本/处理可能在子步骤中写变量。
 type Context struct {
-	mu    sync.RWMutex
-	vars  map[string]interface{}
-	steps map[string]interface{} // 每步的响应对象，供脚本按步骤名引用
+	mu      sync.RWMutex
+	vars    map[string]interface{}
+	steps   map[string]interface{} // 每步的响应对象，供脚本按步骤名引用
+	baseDir string                 // 相对 CSV 路径的基准目录（场景文件所在目录）
+	csv     map[string]*csvTable   // ${__CSVRead} 的文件缓存与行游标
+	batch   int                    // 请求渲染事务嵌套深度
 }
 
 func NewContext(initial map[string]string) *Context {
@@ -51,8 +54,9 @@ func (c *Context) Fork() *Context {
 	for k, v := range c.steps {
 		steps[k] = v
 	}
+	baseDir := c.baseDir
 	c.mu.RUnlock()
-	return &Context{vars: vars, steps: steps}
+	return &Context{vars: vars, steps: steps, baseDir: baseDir}
 }
 
 // SetStepResponse 记录某步骤名对应的响应对象（脚本可按步骤名引用）。
@@ -84,17 +88,10 @@ var tokenRE = regexp.MustCompile(`\{\{\s*([^{}]+?)\s*\}\}`)
 
 var varPathRE = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_.]*$`)
 
-// Render 把字符串中的 {{expr}} 依次替换为求值结果。
-
-// Render 把字符串中的 {{expr}} 依次替换为求值结果。
+// Render 把字符串中的 {{expr}} 与 ${__func(...)} 依次替换为求值结果。
+// 先渲染 {{变量}}，再渲染 JMeter 风格函数，使函数参数可引用变量且函数结果不被二次解释。
 func (c *Context) Render(s string) string {
-	if s == "" {
-		return ""
-	}
-	return tokenRE.ReplaceAllStringFunc(s, func(m string) string {
-		expr := strings.TrimSpace(m[2 : len(m)-2])
-		return toStr(c.Eval(expr))
-	})
+	return c.renderWithFunctions(s, 0)
 }
 
 // resolveArg 解析一个参数表达式，返回「原始值」（可能是数组/对象）：
