@@ -101,6 +101,10 @@ func (a *App) view(c *ui.Context) {
 			a.templateWizard(c, t)
 		})
 		a.sidebarModals(c, t)
+		// 动态函数手册：查询构造请求可用的生成函数、参数与用例。
+		ui.Modal(c, &a.showFuncManual, func() {
+			a.funcManualModal(c, t)
+		})
 		// 数据驱动预览确认：选完文件先展示列名与前 5 行，确认后才运行。
 		ui.Modal(c, &a.dataPreview.open, func() {
 			a.dataPreviewModal(c, t)

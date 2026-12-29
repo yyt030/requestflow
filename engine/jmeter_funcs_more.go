@@ -1,37 +1,34 @@
 package engine
 
 import (
-	"bytes"
-	"crypto/md5"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"math/big"
-	"net/url"
-	"os"
 	"strconv"
 	"strings"
 )
 
-// 扩展的动态生成函数（与 ${__time}/${__RandomString}/${__CSVRead} 同一套 ${__函数(参数)} 语法）：
+// 基础扩展函数（与 ${__time}/${__RandomString}/${__CSVRead} 同一套 ${__函数(参数)} 语法）：
 //
 //	${__timestamp([ms])}                 Unix 时间戳（秒/毫秒）
 //	${__RandomInt(min,max)}              区间内随机整数（含端点）
 //	${__RandomFromList(a|b|c)}           从选项列表中随机取一个
 //	${__UUID([nodash])}                  UUID v4
 //	${__Counter(name,start,step)}        自增序号（同一次请求内头/体一致）
-//	${__Base64Encode(text)} / __Base64Decode
-//	${__URLEncode(text)} / __URLDecode
-//	${__MD5(text)} / ${__SHA256(text)}
-//	${__JSONEscape(text)} / ${__Upper(text)} / ${__Lower(text)}
-//	${__Env(name,default)}               读取操作系统环境变量
-//	${__FileToString(path)}              读取文本文件内容（相对路径规则同 CSV）
+//
+// 编码/哈希/转义类见 jmeter_funcs_text.go，时间偏移/随机数据/签名/字符串处理
+// 见 jmeter_funcs_ext.go。
 
 // evalMoreFuncs 求值扩展函数；未识别返回 ok=false，调用方保留函数原文。
 func (c *Context) evalMoreFuncs(name string, args []string, arg func(int) string, _ int) (string, bool) {
-	switch strings.ToLower(name) {
+	low := strings.ToLower(name)
+	if out, ok := c.evalTextFuncs(low, arg); ok {
+		return out, true
+	}
+	if out, ok := c.evalExtFuncs(low, arg); ok {
+		return out, true
+	}
+	switch low {
 	case "timestamp":
 		return c.jmeterTimestamp(arg(0)), true
 	case "randomint", "random":
@@ -43,30 +40,6 @@ func (c *Context) evalMoreFuncs(name string, args []string, arg func(int) string
 		return jmeterUUID(compact), true
 	case "counter", "seq":
 		return c.jmeterCounter(arg(0), arg(1), arg(2)), true
-	case "base64encode":
-		return base64.StdEncoding.EncodeToString([]byte(arg(0))), true
-	case "base64decode":
-		return jmeterBase64Decode(arg(0)), true
-	case "urlencode":
-		return url.QueryEscape(arg(0)), true
-	case "urldecode":
-		return jmeterURLDecode(arg(0)), true
-	case "md5":
-		sum := md5.Sum([]byte(arg(0)))
-		return hex.EncodeToString(sum[:]), true
-	case "sha256":
-		sum := sha256.Sum256([]byte(arg(0)))
-		return hex.EncodeToString(sum[:]), true
-	case "jsonescape":
-		return jmeterJSONEscape(arg(0)), true
-	case "upper":
-		return strings.ToUpper(arg(0)), true
-	case "lower":
-		return strings.ToLower(arg(0)), true
-	case "env":
-		return jmeterEnv(arg(0), arg(1)), true
-	case "filetostring":
-		return jmeterFileToString(arg(0), c.baseDirSnapshot()), true
 	}
 	return "", false
 }
@@ -231,64 +204,4 @@ func (c *Context) nextCounter(name string, start, step int64) int64 {
 	}
 	c.counters[name] = v + step
 	return v
-}
-
-func jmeterBase64Decode(s string) string {
-	s = strings.TrimSpace(s)
-	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
-		if b, err := enc.DecodeString(s); err == nil {
-			return string(b)
-		}
-	}
-	return ""
-}
-
-func jmeterURLDecode(s string) string {
-	if v, err := url.QueryUnescape(s); err == nil {
-		return v
-	}
-	if v, err := url.PathUnescape(s); err == nil {
-		return v
-	}
-	return ""
-}
-
-// jmeterJSONEscape 转义为可嵌入 JSON 字符串的内容（不含两侧引号），保留 < > & 原样。
-func jmeterJSONEscape(s string) string {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(s); err != nil {
-		return ""
-	}
-	out := strings.TrimSuffix(buf.String(), "\n")
-	if len(out) >= 2 && out[0] == '"' && out[len(out)-1] == '"' {
-		out = out[1 : len(out)-1]
-	}
-	return out
-}
-
-func jmeterEnv(name, def string) string {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return ""
-	}
-	if v, ok := os.LookupEnv(name); ok {
-		return v
-	}
-	return def
-}
-
-// jmeterFileToString 读取文本文件内容；相对路径按「当前目录 → 场景目录」解析。
-func jmeterFileToString(name, baseDir string) string {
-	p := resolveCSVPath(name, baseDir)
-	if p == "" {
-		return ""
-	}
-	data, err := os.ReadFile(p)
-	if err != nil {
-		return ""
-	}
-	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
-	return string(data)
 }

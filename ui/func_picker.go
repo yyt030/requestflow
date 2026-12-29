@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
+	"requestflow/engine"
 )
 
 // 本文件实现请求内容（URL / Params / Headers / Body）旁的「函数」插入菜单：
@@ -18,29 +20,23 @@ type funcSnippet struct {
 	tip     string // 悬停说明
 }
 
-// funcSnippets 按分组顺序列出常用动态函数；参数为占位示例，插入后可直接改写。
-var funcSnippets = []funcSnippet{
-	{"时间", "当前日期  ${__time(yyyyMMdd)}", "${__time(yyyyMMdd)}", "按 Java 格式输出当前时间；同一次请求内请求头/体取同一时刻"},
-	{"时间", "当前时间  ${__time(yyyy-MM-dd HH:mm:ss)}", "${__time(yyyy-MM-dd HH:mm:ss)}", "常用日期时间格式；每次发送重新取值"},
-	{"时间", "时分秒毫秒  ${__time(HHmmssSSS)}", "${__time(HHmmssSSS)}", "常用于流水号/幂等键后缀"},
-	{"时间", "时间戳(秒)  ${__timestamp()}", "${__timestamp()}", "Unix 时间戳，10 位秒级"},
-	{"时间", "时间戳(毫秒)  ${__timestamp(ms)}", "${__timestamp(ms)}", "Unix 时间戳，13 位毫秒级"},
-	{"随机", "随机整数  ${__RandomInt(1000,9999)}", "${__RandomInt(1000,9999)}", "含端点的随机整数；只写一个参数表示 0..该值"},
-	{"随机", "随机 8 位字符  ${__RandomString(8)}", "${__RandomString(8)}", "从字母+数字中随机取 8 位"},
-	{"随机", "随机 4 位数字  ${__RandomString(4,0123456789)}", "${__RandomString(4,0123456789)}", "从指定字符集随机取 N 位"},
-	{"随机", "随机选项  ${__RandomFromList(选项A|选项B|选项C)}", "${__RandomFromList(选项A|选项B|选项C)}", "用 | 分隔候选值（也可用逗号），随机取一项"},
-	{"随机", "UUID  ${__UUID()}", "${__UUID()}", "UUID v4；${__UUID(nodash)} 输出 32 位无连字符"},
-	{"唯一", "自增序号  ${__Counter(id,1,1)}", "${__Counter(id,1,1)}", "参数为 名称,起始值,步长；同一请求头/体一致，跨请求递增；调试时可重置"},
-	{"数据", "CSV 第 0 列  ${__CSVRead(users.csv,0)}", "${__CSVRead(users.csv,0)}", "逐行读取 CSV 第 0 列（首行默认表头）；相对路径按当前目录→场景目录查找"},
-	{"数据", "文件内容  ${__FileToString(body.txt)}", "${__FileToString(body.txt)}", "读取文本文件内容（相对路径规则同上）"},
-	{"数据", "环境变量  ${__Env(NAME,default)}", "${__Env(NAME,default)}", "读取系统环境变量，未设置时用第二个参数"},
-	{"转换", "Base64 编码  ${__Base64Encode(text)}", "${__Base64Encode(text)}", "标准 Base64 编码"},
-	{"转换", "Base64 解码  ${__Base64Decode(text)}", "${__Base64Decode(text)}", "标准 Base64 解码，非法输入返回空串"},
-	{"转换", "URL 编码  ${__URLEncode(text)}", "${__URLEncode(text)}", "按表单/查询参数规则做百分号编码"},
-	{"转换", "URL 解码  ${__URLDecode(text)}", "${__URLDecode(text)}", "还原 URL 编码内容"},
-	{"转换", "MD5  ${__MD5(text)}", "${__MD5(text)}", "32 位小写十六进制 MD5"},
-	{"转换", "SHA256  ${__SHA256(text)}", "${__SHA256(text)}", "64 位小写十六进制 SHA-256"},
-	{"转换", "JSON 转义  ${__JSONEscape(text)}", "${__JSONEscape(text)}", "转义引号/换行/反斜杠，便于嵌入 JSON 字符串（不含外侧引号）"},
+// funcSnippets 由引擎函数手册生成「函数」插入菜单的条目：菜单与手册共用
+// 同一份文档（engine.FuncDocs），写法、分组与说明不会出现两处漂移。
+var funcSnippets = buildFuncSnippets()
+
+func buildFuncSnippets() []funcSnippet {
+	var out []funcSnippet
+	for _, d := range engine.FuncDocs() {
+		for _, ex := range d.InsertExamples() {
+			out = append(out, funcSnippet{
+				group:   d.Group,
+				label:   ex.Note + "  " + ex.Expr,
+				snippet: ex.Expr,
+				tip:     d.Summary,
+			})
+		}
+	}
+	return out
 }
 
 // caretPos 记录某个输入控件最近一次的光标/选区（按 rune 偏移）。
@@ -112,7 +108,7 @@ func clampInt(v, lo, hi int) int {
 func (a *App) funcInsertButton(c *ui.Context, t *ui.Theme, key string, target *string, multiline bool, after func()) {
 	btn := ui.ButtonBase(c.Key("funcinsert-"+key)).Height(28).Padding(0, 9).Radius(6).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).
-		Tooltip("插入动态生成函数（时间/随机/UUID/自增/CSV/编码等）；每次发送重新生成，支持在光标处插入")
+		Tooltip("插入动态生成函数（时间/随机/签名/CSV/编码等）；每次发送重新生成，支持在光标处插入；菜单底部可打开函数手册")
 	if btn.Hovered() {
 		btn.Background(t.SurfaceHover).Border(1, t.Border)
 	} else {
@@ -127,17 +123,8 @@ func (a *App) funcInsertButton(c *ui.Context, t *ui.Theme, key string, target *s
 			if len(items) == 0 {
 				continue
 			}
-			if len(items) == 1 {
-				s := items[0]
-				if m.Item(s.label).Tooltip(s.tip).Chosen() {
-					anchor, caret := a.caretAt(key)
-					insertSnippetAt(target, s.snippet, multiline, anchor, caret)
-					if after != nil {
-						after()
-					}
-				}
-				continue
-			}
+			// 所有分组统一用子菜单，即使该组只有一个函数：一级菜单只列分组名，
+			// 避免长标签（如自增序号）被截断，也让「唯一」与其它组行为一致。
 			m.Submenu(g, func(sub *ui.Menu) {
 				sub.MaxWidth(440)
 				for _, s := range items {
@@ -152,11 +139,15 @@ func (a *App) funcInsertButton(c *ui.Context, t *ui.Theme, key string, target *s
 				}
 			})
 		}
+		m.Separator()
+		if m.Item("函数手册…").Shortcut(0, ui.KeyF1).Chosen() {
+			a.openFuncManual()
+		}
 	})
 }
 
-// funcGroups 子菜单分组顺序（与 funcSnippets 的 group 对应）。
-var funcGroups = []string{"时间", "随机", "唯一", "数据", "转换"}
+// funcGroups 子菜单分组顺序，与函数手册一致。
+var funcGroups = engine.FuncGroups
 
 // funcGroupItems 返回某分组的函数条目（保持定义顺序）。
 func funcGroupItems(group string) []funcSnippet {

@@ -34,6 +34,10 @@ func (a *App) registerShortcuts(c *ui.Context) {
 			a.exportReport()
 		}
 	})
+	// F1：打开动态函数手册（与「更多 / 函数」菜单入口一致）。
+	c.OnWindowShortcut(0, ui.KeyF1, func() {
+		a.openFuncManual()
+	})
 }
 
 // focusSearch 请求把键盘焦点移到侧栏搜索框。

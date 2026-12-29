@@ -86,6 +86,11 @@ type App struct {
 	showTemplateWizard bool
 	templateIndex      int
 
+	// 动态函数手册（「更多」菜单 / 「函数」菜单 / F1 打开）：按分组查询函数说明与用例。
+	showFuncManual  bool
+	funcManualQuery string // 手册搜索关键字
+	funcManualFunc  string // 当前选中的函数名
+
 	// 主工作区标签：0=步骤编排 1=接口调试 2=运行结果（Postman 风格标签式工作区）
 	mainTab int
 	stepTab int // 步骤编排子标签（接口调试风格），切换步骤时按类型 clamp

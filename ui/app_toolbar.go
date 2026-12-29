@@ -166,6 +166,9 @@ func (a *App) toolbar(c *ui.Context, t *ui.Theme) {
 					a.exportReport()
 				}
 				m.Separator()
+				if m.Item("动态函数手册").Shortcut(0, ui.KeyF1).Chosen() {
+					a.openFuncManual()
+				}
 				if m.Item("关于 RequestFlow " + version.Short()).Chosen() {
 					a.showAbout()
 				}
